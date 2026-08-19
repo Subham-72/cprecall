@@ -27,44 +27,45 @@ export default function PatternTag({
   };
 
   const sizeClasses = size === 'xs'
-    ? 'px-2 py-0.5 text-[11px]'
-    : 'px-2.5 py-1 text-xs';
+    ? 'px-2 py-0.5 text-[10px]'
+    : 'px-2.5 py-0.5 text-xs';
 
   return (
     <div className="relative inline-block">
-      <span
+      <button
+        type="button"
         onClick={handleClick}
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         className={`
           inline-flex items-center rounded-md font-medium
           bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]
-          transition-all duration-150
-          ${clickable ? 'cursor-pointer hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]' : 'cursor-default'}
+          transition-all duration-150 text-left
+          ${clickable ? 'cursor-pointer hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]' : 'cursor-default'}
           ${sizeClasses}
         `}
       >
         {name}
-      </span>
+      </button>
 
       {showTooltip && cumulativeMastery !== undefined && (
         <div className="
           absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2
-          px-3 py-2 rounded-xl
+          px-3 py-2 rounded-lg
           bg-[var(--bg-surface)] border border-[var(--border-default)]
           shadow-[var(--shadow-dropdown)]
           whitespace-nowrap pointer-events-none
           animate-[fadeIn_0.1s_ease-out]
-          min-w-[130px] text-center
+          min-w-[140px] text-center
         ">
-          <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-medium">
-            Cumulative Pattern Mastery
+          <p className="text-[9px] uppercase tracking-wider text-[var(--text-muted)] font-semibold">
+            Pattern Mastery
           </p>
-          <p className={`text-base font-bold font-mono mt-0.5 ${getMasteryColor(cumulativeMastery)}`}>
+          <p className={`text-sm font-extrabold font-mono mt-0.5 ${getMasteryColor(cumulativeMastery)}`}>
             {cumulativeMastery}%
           </p>
           {solved !== undefined && (
-            <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
+            <p className="text-[10px] text-[var(--text-secondary)] mt-0.5 font-mono">
               {solved} / {total} solved
             </p>
           )}

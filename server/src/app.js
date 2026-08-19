@@ -7,13 +7,26 @@ import patternRoutes from "./routes/patternRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import ingestionRoutes from "./routes/ingestionRoutes.js";
+import analyzeRoutes from "./routes/analyzeRoutes.js";
+import recommendationRoutes from "./routes/recommendationRoutes.js";
 
 const app = express();
 
-// Enable CORS for client origin with cookie credentials support
+// Enable CORS for client origin + Tampermonkey extension (runs on leetcode.com)
+const allowedOrigins = [
+  process.env.CLIENT_URL || "http://localhost:5173",
+  "https://leetcode.com",
+  "https://www.leetcode.com",
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      // Allow requests with no origin (server-to-server, curl, Postman)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(new Error(`CORS: origin '${origin}' not allowed`));
+    },
     credentials: true,
   }),
 );
@@ -48,6 +61,12 @@ app.use("/api/reviews", reviewRoutes);
 
 // Ingestion Routes (Extension)
 app.use("/api/ingestion", ingestionRoutes);
+
+// Recommendations Routes
+app.use("/api/recommendations", recommendationRoutes);
+
+// LLM Code Analysis (Extension calls this to analyze accepted code)
+app.use("/api/analyze", analyzeRoutes);
 
 // 404 Handler for unhandled routes
 app.use("*", (req, res) => {

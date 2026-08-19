@@ -6,6 +6,7 @@ import ReviewHistory from "../../models/ReviewHistory.js";
 import {
   calculateProblemMastery,
   saveProblemMastery,
+  getProblemMastery,
 } from "../mastery/problemMastery.js";
 import { updateUserPatterns } from "../mastery/patternMastery.js";
 import { createOrUpdateFSRSState } from "../fsrs/scheduler.js";
@@ -88,17 +89,24 @@ export async function processSubmission(userId, submissionPayload) {
     throw new Error("No accepted submission found in submission history");
   }
 
-  // Step 4: Create AcceptedSolution
-  const acceptedSolution = await AcceptedSolution.create({
-    userId,
-    problemId: problem._id,
-    submissionId: acceptedSub._id,
-    code: acceptedCode,
-    language,
-    runtime: acceptedSub.runtime,
-    memory: acceptedSub.memory,
-    analysisResult,
-  });
+  // Step 4: Upsert AcceptedSolution so repeated solves for the same problem
+  // do not violate the unique userId+problemId constraint.
+  const acceptedSolution = await AcceptedSolution.findOneAndUpdate(
+    { userId, problemId: problem._id },
+    {
+      submissionId: acceptedSub._id,
+      code: acceptedCode,
+      language,
+      runtime: acceptedSub.runtime,
+      memory: acceptedSub.memory,
+      analysisResult,
+    },
+    {
+      upsert: true,
+      new: true,
+      setDefaultsOnInsert: true,
+    },
+  );
 
   // Step 5: Calculate ProblemMastery
   const masteryResult = await calculateProblemMastery({
@@ -111,6 +119,10 @@ export async function processSubmission(userId, submissionPayload) {
     hintsUsed,
     difficulty,
   });
+
+  // Fetch existing ProblemMastery to record in ReviewHistory before updating
+  const existingProblemMastery = await getProblemMastery(userId, problem._id);
+  const previousMastery = existingProblemMastery ? existingProblemMastery.mastery : null;
 
   // Save ProblemMastery
   const problemMastery = await saveProblemMastery(userId, problem._id, {
@@ -138,11 +150,12 @@ export async function processSubmission(userId, submissionPayload) {
     userId,
     problemId: problem._id,
     reviewedAt: new Date(),
-    previousMastery: null,
+    previousMastery: previousMastery,
     newMastery: problemMastery.mastery,
     fsrsRating: fsrsState.rating,
     status: "completed",
   });
+
 
   // Step 9: Return result with all calculated data
   return {

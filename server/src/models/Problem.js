@@ -36,9 +36,7 @@ const problemSchema = new mongoose.Schema(
   },
 );
 
-// Indexes for common queries
-problemSchema.index({ leetcodeId: 1 });
-problemSchema.index({ titleSlug: 1 });
+// Indexes for common queries (leetcodeId & titleSlug already indexed via unique:true)
 problemSchema.index({ difficulty: 1 });
 problemSchema.index({ patterns: 1 });
 

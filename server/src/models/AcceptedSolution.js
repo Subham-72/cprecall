@@ -54,6 +54,10 @@ const acceptedSolutionSchema = new mongoose.Schema(
         type: String,
         default: "",
       },
+      richAnalysis: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null,
+      },
     },
   },
   {

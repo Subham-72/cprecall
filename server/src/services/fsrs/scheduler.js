@@ -7,25 +7,64 @@ import { getMasteryRating, getInitialInterval } from "./ratingMapper.js";
  */
 export async function createOrUpdateFSRSState(userId, problemId, mastery) {
   const rating = getMasteryRating(mastery);
-  const intervalDays = getInitialInterval(rating);
+  
+  // Check if FSRS state already exists
+  const existingState = await FSRSState.findOne({ userId, problemId });
 
-  // Calculate next review date
-  const nextReviewDate = new Date();
-  nextReviewDate.setDate(nextReviewDate.getDate() + intervalDays);
+  if (existingState) {
+    // Treat this as a "review" since they solved it again
+    let newIntervalDays = existingState.intervalDays;
+    let newEaseFactor = existingState.easeFactor || 2.5;
 
-  const fsrsRecord = await FSRSState.findOneAndUpdate(
-    { userId, problemId },
-    {
-      rating,
-      nextReviewDate,
-      intervalDays,
-      easeFactor: 2.5,
-      reviewHistory: [], // Start fresh
-    },
-    { upsert: true, new: true },
-  );
+    // Adjust interval and easeFactor based on the new rating
+    if (rating >= 3) {
+      newIntervalDays = Math.ceil(existingState.intervalDays * newEaseFactor);
+      newEaseFactor = Math.min(2.5, newEaseFactor + 0.1);
+    } else if (rating === 2) {
+      newIntervalDays = Math.ceil(existingState.intervalDays * 1.2);
+    } else {
+      newIntervalDays = getInitialInterval(rating);
+      newEaseFactor = Math.max(1.3, newEaseFactor - 0.2);
+    }
 
-  return fsrsRecord;
+    const nextReviewDate = new Date();
+    nextReviewDate.setDate(nextReviewDate.getDate() + newIntervalDays);
+
+    return await FSRSState.findOneAndUpdate(
+      { userId, problemId },
+      {
+        rating,
+        nextReviewDate,
+        intervalDays: newIntervalDays,
+        easeFactor: newEaseFactor,
+        $push: {
+          reviewHistory: {
+            reviewedAt: new Date(),
+            rating,
+            intervalBefore: existingState.intervalDays,
+          },
+        },
+      },
+      { new: true }
+    );
+  } else {
+    // Brand new solve
+    const intervalDays = getInitialInterval(rating);
+    const nextReviewDate = new Date();
+    nextReviewDate.setDate(nextReviewDate.getDate() + intervalDays);
+
+    return await FSRSState.findOneAndUpdate(
+      { userId, problemId },
+      {
+        rating,
+        nextReviewDate,
+        intervalDays,
+        easeFactor: 2.5,
+        reviewHistory: [], // Start fresh
+      },
+      { upsert: true, new: true }
+    );
+  }
 }
 
 /**

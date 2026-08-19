@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Zap } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Zap, ArrowRight, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ThemeSwitcher from '../../components/common/ThemeSwitcher';
 
@@ -21,7 +21,7 @@ export default function Register() {
     setError('');
 
     if (!name.trim() || !email.trim() || !password) {
-      setError('Please provide name, email, and password.');
+      setError('Please provide your name, email, and password.');
       return;
     }
 
@@ -47,73 +47,78 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex flex-col">
-      <header className="h-16 flex items-center justify-between px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[var(--brand-primary)] text-white flex items-center justify-center">
+    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex flex-col justify-between">
+      <header className="h-16 flex items-center justify-between px-4 sm:px-8 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs">
             <Zap className="w-4 h-4" />
           </div>
-          <span className="font-bold tracking-tight">CPRecal</span>
+          <span className="font-extrabold tracking-tight text-base">CPRecal</span>
         </div>
         <ThemeSwitcher />
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-[400px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl shadow-[var(--shadow-card)] p-6 sm:p-8">
-          <h1 className="text-xl font-semibold tracking-tight">Create account</h1>
-          <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
-            Start tracking mastery and recall across your LeetCode work.
-          </p>
+        <div className="w-full max-w-[420px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-card-hover)] p-6 sm:p-8 space-y-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--brand-light)] text-[var(--brand-primary)] text-[10px] font-mono font-bold tracking-wide uppercase mb-3">
+              <Sparkles className="w-3 h-3" /> Get Started
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight">Create Account</h1>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              Start building continuous algorithm retention with FSRS spaced repetition.
+            </p>
+          </div>
 
           {error && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--status-danger)]"
+              className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-danger)]"
             >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <label className="block">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Name</span>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Full Name</span>
               <input
                 type="text"
                 autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-ring)]"
-                placeholder="Your name"
+                className="input-control w-full text-xs sm:text-sm"
+                placeholder="Ada Lovelace"
               />
             </label>
 
-            <label className="block">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Email</span>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Email Address</span>
               <input
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-ring)]"
-                placeholder="you@example.com"
+                className="input-control w-full text-xs sm:text-sm"
+                placeholder="developer@example.com"
               />
             </label>
 
-            <label className="block">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Password</span>
-              <div className="mt-1.5 relative">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Password</span>
+              <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 pr-10 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-ring)]"
+                  className="input-control w-full pr-10 text-xs sm:text-sm"
                   placeholder="At least 6 characters"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -121,14 +126,14 @@ export default function Register() {
               </div>
             </label>
 
-            <label className="block">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">Confirm password</span>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-[var(--text-secondary)]">Confirm Password</span>
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-ring)]"
+                className="input-control w-full text-xs sm:text-sm"
                 placeholder="Repeat password"
               />
             </label>
@@ -136,21 +141,31 @@ export default function Register() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-sm font-semibold py-2.5 transition-colors disabled:opacity-60"
+              className="btn-primary w-full py-2.5 text-xs sm:text-sm font-bold shadow-xs mt-3"
             >
-              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {submitting ? 'Creating account...' : 'Create account'}
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <span>Create Account</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </>
+              )}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
+          <div className="pt-2 border-t border-[var(--border-subtle)] text-center text-xs text-[var(--text-secondary)]">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-[var(--brand-primary)] hover:underline">
+            <Link to="/login" className="font-bold text-[var(--brand-primary)] hover:underline">
               Sign in
             </Link>
-          </p>
+          </div>
         </div>
       </main>
+
+      <footer className="py-4 text-center text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
+        CPRecal — Spaced Repetition Mastery for LeetCode
+      </footer>
     </div>
   );
 }

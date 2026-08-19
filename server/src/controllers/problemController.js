@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Problem from "../models/Problem.js";
 import ProblemMastery from "../models/ProblemMastery.js";
 import PatternMastery from "../models/PatternMastery.js";
@@ -115,6 +116,10 @@ export const getProblem = async (req, res, next) => {
     const { id } = req.params;
     const userId = req.user.userId;
 
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid problem ID format" });
+    }
+
     // Get problem
     const problem = await Problem.findById(id);
     if (!problem) {
@@ -166,12 +171,16 @@ export const getProblem = async (req, res, next) => {
       },
       userState: mastery
         ? {
+            solved: true,
             mastery: mastery.mastery,
             masteryBreakdown: mastery.components,
             solvingData: {
               timeTakenSeconds: mastery.totalTimeSeconds,
+              timeTaken: mastery.totalTimeSeconds ? `${Math.floor(mastery.totalTimeSeconds / 60)}m ${mastery.totalTimeSeconds % 60}s` : "—",
               submissions: mastery.totalSubmissions,
               hintsUsed: mastery.hintsUsedCount,
+              runtime: acceptedSolution?.runtime != null ? `${acceptedSolution.runtime} ms` : "—",
+              memory: acceptedSolution?.memory != null ? `${acceptedSolution.memory} MB` : "—",
               solvedAt: mastery.solvedAt,
             },
             acceptedSolution: acceptedSolution
@@ -187,7 +196,9 @@ export const getProblem = async (req, res, next) => {
               ? {
                   rating: fsrsState.rating,
                   nextReviewDate: fsrsState.nextReviewDate,
+                  interval: fsrsState.intervalDays,
                   intervalDays: fsrsState.intervalDays,
+                  easeFactor: fsrsState.easeFactor ?? 2.5,
                   reviewDue: fsrsState.nextReviewDate <= new Date(),
                 }
               : null,

@@ -81,6 +81,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ problemId, status }),
     }),
+
+  getRecommendations: () => request("/recommendations"),
 };
 
 export default api;

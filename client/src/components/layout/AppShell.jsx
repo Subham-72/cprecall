@@ -11,7 +11,7 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: dashboardData } = useApi(api.getDashboard, [], true);
 
-  const dueCount = dashboardData?.todaysRecallRecommendations?.length || 0;
+  const dueCount = dashboardData?.todaysRevision?.length || dashboardData?.todaysRecallRecommendations?.length || 0;
 
   return (
     <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] flex flex-col">
@@ -30,7 +30,7 @@ export default function AppShell() {
 
       {/* Main Content Area */}
       <div className={`flex-1 flex flex-col transition-all duration-200 ${
-        collapsed ? 'lg:ml-[68px]' : 'lg:ml-[240px]'
+        collapsed ? 'lg:ml-[70px]' : 'lg:ml-[250px]'
       }`}>
         <TopHeader
           onMobileMenuToggle={() => setMobileOpen(true)}

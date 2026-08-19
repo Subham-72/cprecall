@@ -8,7 +8,7 @@ const ThemeContext = createContext({
 
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
-    return localStorage.getItem('cprecall-theme') || 'dark';
+    return localStorage.getItem('CPRecal-theme') || 'dark';
   });
 
   const [resolvedTheme, setResolvedTheme] = useState('dark');
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }) {
     };
 
     updateTheme();
-    localStorage.setItem('cprecall-theme', theme);
+    localStorage.setItem('CPRecal-theme', theme);
 
     if (theme === 'system') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');

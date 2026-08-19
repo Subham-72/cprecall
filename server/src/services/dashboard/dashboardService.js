@@ -2,6 +2,7 @@ import ProblemMastery from "../../models/ProblemMastery.js";
 import SolvingSession from "../../models/SolvingSession.js";
 import PatternMastery from "../../models/PatternMastery.js";
 import FSRSState from "../../models/FSRSState.js";
+import Problem from "../../models/Problem.js";
 import { getProblemsOverdue } from "../fsrs/scheduler.js";
 import {
   getStrongPatterns,
@@ -24,17 +25,17 @@ export async function getDashboardData(userId) {
     totalProblemsAttempted: { $gt: 0 },
   });
 
-  // Today's revision (due problems)
+  // Today's revision (due problems + overdue)
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
 
+  // We should include ALL problems whose nextReviewDate is < tomorrow
   const dueToday = await FSRSState.find({
     userId,
     nextReviewDate: {
-      $gte: today,
-      $lt: tomorrow,
+      $lt: tomorrow, // Includes past (overdue) and today
     },
   })
     .populate({
@@ -80,12 +81,26 @@ export async function getDashboardData(userId) {
   const weakPatterns = await getWeakPatterns(userId, 3);
   const strongPatterns = await getStrongPatterns(userId, 3);
 
+  // Compute average mastery across all solved problems
+  const allMasteries = await ProblemMastery.find({ userId }).select("mastery");
+  const averageMastery = allMasteries.length > 0
+    ? Math.round(allMasteries.reduce((sum, m) => sum + (m.mastery || 0), 0) / allMasteries.length)
+    : 0;
+
+  // Total unique patterns in DB
+  const uniquePatterns = await Problem.distinct("patterns");
+  const totalPatterns = uniquePatterns.length || 1;
+
   return {
     stats: {
       totalSolved,
       totalAttempted,
       patternsCovered,
+      patternsAttempted: patternsCovered,
+      totalPatterns,
+      duePatternsCount: dueToday.length,
       reviewDue: dueToday.length,
+      averageMastery,
     },
     todaysRevision: todayRecall,
     weakPatterns,
@@ -112,8 +127,7 @@ export async function getDashboardStats(userId) {
   const reviewDue = await FSRSState.countDocuments({
     userId,
     nextReviewDate: {
-      $gte: today,
-      $lt: tomorrow,
+      $lt: tomorrow, // Overdue + due today
     },
   });
 
