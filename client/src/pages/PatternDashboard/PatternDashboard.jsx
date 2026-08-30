@@ -5,16 +5,15 @@ import {
   Search, 
   X, 
   ArrowRight, 
-  Award, 
+  Award,
   AlertTriangle, 
-  RotateCcw, 
-  CircleDashed, 
+  RotateCcw,
+  CircleDashed,
   Target,
   Sparkles,
   CheckCircle2,
   Clock,
-  TrendingUp,
-  BarChart3
+  TrendingUp
 } from 'lucide-react';
 import api from '../../services/api';
 import { PATTERNS, getLeetCodeUrl, formatDueDate } from '../../services/utils';

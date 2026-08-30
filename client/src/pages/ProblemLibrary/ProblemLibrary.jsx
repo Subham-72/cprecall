@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { 
   Search, 
-  Filter, 
   ExternalLink, 
   ArrowRight, 
   CheckCircle2, 
@@ -14,7 +13,6 @@ import {
   RotateCcw,
   Sparkles,
   Calendar,
-  BookOpen,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';

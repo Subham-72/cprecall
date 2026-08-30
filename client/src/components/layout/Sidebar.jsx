@@ -7,9 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Zap,
-  LogOut,
-  Sparkles,
-  ShieldCheck
+  LogOut
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getUserInitials } from '../../utils/userDisplay';

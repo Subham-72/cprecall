@@ -16,10 +16,6 @@ import {
   Check,
   FileText,
   Sparkles,
-  Layers,
-  Award,
-  ShieldCheck,
-  TrendingUp,
   BrainCircuit,
   Info
 } from 'lucide-react';

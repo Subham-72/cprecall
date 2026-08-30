@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   CheckCircle2, 
-  Circle, 
+  Circle,
   ExternalLink, 
   Clock, 
   Layers, 
@@ -10,14 +10,13 @@ import {
   Flame,
   ArrowRight, 
   Target, 
-  Award, 
   AlertTriangle, 
-  Zap, 
+  Award,
+  Zap,
   TrendingUp,
   Sparkles,
   RefreshCw,
   Compass,
-  Cpu,
   BrainCircuit,
   Check
 } from 'lucide-react';

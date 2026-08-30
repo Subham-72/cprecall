@@ -6,9 +6,7 @@ import {
   Layers,
   X,
   Zap,
-  LogOut,
-  Sparkles,
-  ShieldCheck
+  LogOut
 } from 'lucide-react';
 import ThemeSwitcher from '../common/ThemeSwitcher';
 import { useAuth } from '../../context/AuthContext';

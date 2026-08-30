@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, Zap, ArrowRight, Sparkles, BrainCircuit } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Zap, ArrowRight, BrainCircuit } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ThemeSwitcher from '../../components/common/ThemeSwitcher';
 

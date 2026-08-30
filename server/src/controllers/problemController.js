@@ -51,14 +51,17 @@ export const getProblems = async (req, res, next) => {
     let isRecallMode = false;
     let recallResolvedTargets = [];
     
+    // 1. Solved: Problems already solved by user
     if (status === "solved") {
       const masteries = await ProblemMastery.find({ userId }).select("problemId");
       const solvedIds = masteries.map((m) => m.problemId);
       filter._id = { $in: solvedIds };
+    // 2. Unsolved: Problems not yet solved by user
     } else if (status === "unsolved") {
       const masteries = await ProblemMastery.find({ userId }).select("problemId");
       const solvedIds = masteries.map((m) => m.problemId);
       filter._id = { $nin: solvedIds };
+    // 3. Recall Due: New unsolved targets (B) generated from FSRS triggers due today
     } else if (status === "recall") {
       isRecallMode = true;
       const dueToday = await FSRSState.find({
@@ -71,10 +74,10 @@ export const getProblems = async (req, res, next) => {
       })
       .lean();
       
-      // Resolve the actual target problems for due reviews
       recallResolvedTargets = await selectRecallTargets(dueToday, userId);
       const recallIds = recallResolvedTargets.map((target) => target.problem._id);
       filter._id = { $in: recallIds.length > 0 ? recallIds : ["000000000000000000000000"] };
+    // 4. Scheduled Recall: New unsolved targets (B) generated from future FSRS schedules
     } else if (status === "scheduled") {
       isRecallMode = true;
       const futureScheduled = await FSRSState.find({
@@ -87,7 +90,6 @@ export const getProblems = async (req, res, next) => {
       })
       .lean();
       
-      // Resolve the actual target problems for future scheduled reviews
       recallResolvedTargets = await selectRecallTargets(futureScheduled, userId);
       const recallIds = recallResolvedTargets.map((target) => target.problem._id);
       filter._id = { $in: recallIds.length > 0 ? recallIds : ["000000000000000000000000"] };

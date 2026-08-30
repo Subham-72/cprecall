@@ -3,14 +3,25 @@ import PatternMastery from "../../models/PatternMastery.js";
 import Problem from "../../models/Problem.js";
 
 /**
- * For a given list of FSRS due states, determine the appropriate
- * UN-SOLVED, different problems that match the weakest patterns.
+ * A -> B Recall Target Resolution Engine
  * 
- * @param {Array} dueToday - Array of populated FSRSState documents (must populate problemId)
+ * CORE ARCHITECTURAL PRINCIPLE:
+ * FSRS State acts as the TIMER / TRIGGER (Problem A, previously solved by user).
+ * When A is due or scheduled, CPRecal dynamically selects a DIFFERENT, UNSOLVED
+ * Problem B that exercises the same weak DSA pattern to reinforce understanding.
+ * 
+ * Target B requirements:
+ * 1. B != A (never return the solved trigger problem)
+ * 2. B is unsolved by the user (B not in user's ProblemMastery)
+ * 3. B exercises the weakest pattern associated with Problem A
+ * 4. Exhaustion rule: If no unsolved problems match the pattern, return an empty
+ *    array; NEVER fall back to Problem A.
+ * 
+ * @param {Array} fsrsTriggers - Array of populated FSRSState documents (with problemId populated)
  * @param {String} userId - User ID to check masteries
- * @returns {Array} - Array of resolved recall targets with originalDueProblemId attached
+ * @returns {Promise<Array>} - Array of resolved recall targets with originalDueProblemId & nextReviewDate
  */
-export async function selectRecallTargets(dueToday, userId) {
+export async function selectRecallTargets(fsrsTriggers, userId) {
   // Get all solved problem IDs
   const userMasteries = await ProblemMastery.find({ userId }).select("problemId");
   const solvedProblemIds = userMasteries.map((m) => m.problemId.toString());
@@ -18,7 +29,7 @@ export async function selectRecallTargets(dueToday, userId) {
   const selectedRecallProblemIds = new Set();
   const resolvedTargets = [];
   
-  for (const dueProblem of dueToday) {
+  for (const dueProblem of fsrsTriggers) {
     if (!dueProblem.problemId || !dueProblem.problemId._id) {
       continue; // Skip if problem doesn't exist
     }

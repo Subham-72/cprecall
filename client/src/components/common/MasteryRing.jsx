@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 
 // Unique ID generator for SVG gradients (avoids conflicts when multiple rings render)
 let ringCounter = 0;
