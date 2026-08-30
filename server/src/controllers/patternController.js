@@ -1,6 +1,7 @@
 import PatternMastery from "../models/PatternMastery.js";
 import Problem from "../models/Problem.js";
 import ProblemMastery from "../models/ProblemMastery.js";
+import FSRSState from "../models/FSRSState.js";
 import {
   getWeakPatterns,
   getStrongPatterns,
@@ -17,14 +18,51 @@ export const getPatterns = async (req, res, next) => {
     // Get all pattern masteries for user
     const patterns = await PatternMastery.find({ userId }).sort({
       mastery: -1,
+    }).lean();
+
+    // Get all scheduled problems in FSRS
+    const allScheduled = await FSRSState.find({ userId })
+      .populate("problemId", "patterns")
+      .lean();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const duePatternSet = new Set();
+    const earliestReviewByPattern = {};
+
+    allScheduled.forEach((state) => {
+      if (state.problemId && state.problemId.patterns && state.nextReviewDate) {
+        const reviewDate = new Date(state.nextReviewDate);
+        const isDue = reviewDate < tomorrow;
+
+        state.problemId.patterns.forEach((pat) => {
+          if (isDue) {
+            duePatternSet.add(pat);
+          }
+          
+          // Track earliest upcoming date for each pattern
+          if (!earliestReviewByPattern[pat] || reviewDate < earliestReviewByPattern[pat]) {
+            earliestReviewByPattern[pat] = reviewDate;
+          }
+        });
+      }
     });
+
+    const patternsWithRecall = patterns.map((p) => ({
+      ...p,
+      recallDue: duePatternSet.has(p.pattern),
+      nextReviewDate: earliestReviewByPattern[p.pattern] || null,
+    }));
 
     // Get weak and strong patterns
     const weakPatterns = await getWeakPatterns(userId, 3);
     const strongPatterns = await getStrongPatterns(userId, 3);
 
     res.status(200).json({
-      patterns,
+      patterns: patternsWithRecall,
       weakPatterns,
       strongPatterns,
     });

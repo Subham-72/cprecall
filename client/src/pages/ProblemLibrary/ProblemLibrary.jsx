@@ -13,10 +13,13 @@ import {
   Target,
   RotateCcw,
   Sparkles,
-  BookOpen
+  Calendar,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import api from '../../services/api';
-import { PATTERNS, getLeetCodeUrl } from '../../services/utils';
+import { PATTERNS, getLeetCodeUrl, formatDueDate } from '../../services/utils';
 import DifficultyBadge from '../../components/common/DifficultyBadge';
 import PatternTag from '../../components/common/PatternTag';
 import MasteryBar from '../../components/common/MasteryBar';
@@ -67,6 +70,7 @@ export default function ProblemLibrary() {
         if (selectedStatus === 'SOLVED') filters.status = 'solved';
         if (selectedStatus === 'UNSOLVED') filters.status = 'unsolved';
         if (selectedStatus === 'RECALL') filters.status = 'recall';
+        if (selectedStatus === 'SCHEDULED') filters.status = 'scheduled';
         if (selectedPattern !== 'ALL') filters.pattern = selectedPattern;
         if (search.trim()) filters.search = search.trim();
 
@@ -98,17 +102,18 @@ export default function ProblemLibrary() {
   };
 
   const hasActiveFilters = search || selectedDifficulty !== 'ALL' || selectedStatus !== 'ALL' || selectedPattern !== 'ALL';
+  const totalPages = Math.ceil(totalProblems / limit) || 1;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 page-content">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Problem Library
+              Problem <span className="gradient-text-primary">Library</span>
             </h1>
-            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+            <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-[var(--brand-light)] text-[var(--brand-primary)] border border-[var(--border-accent)]">
               4,000+ Questions Indexed
             </span>
           </div>
@@ -117,33 +122,33 @@ export default function ProblemLibrary() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
           {hasActiveFilters && (
             <button
               onClick={clearAllFilters}
-              className="btn-ghost text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              className="btn-ghost text-xs text-[var(--brand-primary)] hover:underline flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reset Filters
             </button>
           )}
-          <span className="text-xs font-mono font-bold bg-[var(--bg-surface)] text-[var(--text-secondary)] px-3 py-1.5 rounded-lg border border-[var(--border-subtle)]">
-            {totalProblems} {totalProblems === 1 ? 'problem' : 'problems'}
+          <span className="text-xs font-mono font-bold bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] shadow-xs">
+            {totalProblems.toLocaleString()} {totalProblems === 1 ? 'problem' : 'problems'}
           </span>
         </div>
       </div>
 
-      {/* Filter & Search Bar (21st.dev Style Command Filter) */}
-      <div className="panel-card p-4 space-y-4">
+      {/* Filter & Search Bar */}
+      <div className="panel-card p-5 space-y-4">
         {/* Search */}
         <div className="relative">
-          <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[var(--brand-primary)] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search problems by title, topic or leetcode number (e.g. 'Two Sum', 'Binary Tree', '#42')..."
+            placeholder="Search problems by title, topic or LeetCode number (e.g. 'Two Sum', 'Binary Tree', '#42')..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input-control w-full pl-10 pr-9 text-xs sm:text-sm"
+            className="input-control pl-10 pr-9 text-xs sm:text-sm"
           />
           {search && (
             <button
@@ -156,15 +161,15 @@ export default function ProblemLibrary() {
         </div>
 
         {/* Filter Controls Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 text-xs pt-1">
           {/* Difficulty Chips */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[var(--text-muted)] font-semibold mr-1">Difficulty:</span>
+            <span className="text-[var(--text-muted)] font-mono font-bold uppercase text-[10px] mr-1">Difficulty:</span>
             {['ALL', 'Easy', 'Medium', 'Hard'].map((diff) => (
               <button
                 key={diff}
                 onClick={() => setSelectedDifficulty(diff)}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   selectedDifficulty === diff
                     ? 'bg-[var(--brand-primary)] text-white shadow-xs'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
@@ -177,17 +182,19 @@ export default function ProblemLibrary() {
 
           {/* Status Chips */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[var(--text-muted)] font-semibold mr-1">Status:</span>
+            <span className="text-[var(--text-muted)] font-mono font-bold uppercase text-[10px] mr-1">Status:</span>
             {[
-              { key: 'ALL', label: 'All' },
-              { key: 'SOLVED', label: 'Solved' },
-              { key: 'UNSOLVED', label: 'Unsolved' },
-              { key: 'RECALL', label: 'Recall Due' },
-            ].map(({ key, label }) => (
+              { key: 'ALL', label: 'All', desc: 'View all questions' },
+              { key: 'SOLVED', label: 'Solved', desc: 'Questions you have solved' },
+              { key: 'UNSOLVED', label: 'Unsolved', desc: 'Questions you have not attempted' },
+              { key: 'RECALL', label: 'Recall Due', desc: 'New unsolved recall challenges due for review today' },
+              { key: 'SCHEDULED', label: 'Scheduled Recall', desc: 'New unsolved recall challenges scheduled for future review' },
+            ].map(({ key, label, desc }) => (
               <button
                 key={key}
+                title={desc}
                 onClick={() => setSelectedStatus(key)}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
                   selectedStatus === key
                     ? 'bg-[var(--brand-secondary)] text-white shadow-xs'
                     : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)]'
@@ -200,14 +207,14 @@ export default function ProblemLibrary() {
 
           {/* Pattern Dropdown */}
           <div className="flex items-center gap-2">
-            <span className="text-[var(--text-muted)] font-semibold">Pattern:</span>
+            <span className="text-[var(--text-muted)] font-mono font-bold uppercase text-[10px]">Pattern:</span>
             <div className="relative">
               <select
                 value={selectedPattern}
                 onChange={(e) => setSelectedPattern(e.target.value)}
-                className="input-control text-xs pr-8 appearance-none cursor-pointer py-1.5 font-medium"
+                className="input-control text-xs pr-8 appearance-none cursor-pointer py-1.5 font-semibold"
               >
-                <option value="ALL">All Patterns</option>
+                <option value="ALL">All Patterns (15)</option>
                 {PATTERNS.map((p) => (
                   <option key={p} value={p}>{p}</option>
                 ))}
@@ -221,10 +228,12 @@ export default function ProblemLibrary() {
       {/* Problems Display (Desktop Table / Mobile Cards) */}
       <div className="panel-card overflow-hidden">
         {loading ? (
-          <LoadingState text="Loading matching problems..." />
+          <div className="p-8">
+            <LoadingState text="Loading matching problems..." skeleton={true} />
+          </div>
         ) : error ? (
           <div className="p-12 text-center space-y-4">
-            <p className="text-[var(--status-danger)] font-semibold">{error}</p>
+            <p className="text-[var(--status-danger)] font-bold">{error}</p>
           </div>
         ) : problems.length === 0 ? (
           <EmptyState
@@ -241,34 +250,38 @@ export default function ProblemLibrary() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th className="w-16">#ID</th>
+                    <th className="w-20">#ID</th>
                     <th>Problem Title</th>
                     <th>Difficulty</th>
                     <th>DSA Patterns</th>
-                    <th className="w-44">Problem Mastery</th>
+                    <th className="w-48">Problem Mastery</th>
                     <th>FSRS State</th>
                     <th className="text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {problems.map((problem) => (
-                    <tr key={problem.id}>
-                      <td className="font-mono text-xs text-[var(--text-muted)] font-semibold">
+                    <tr key={problem.id} className="hover:bg-[var(--bg-hover)] transition-colors">
+                      <td className="font-mono text-xs text-[var(--text-muted)] font-bold">
                         #{problem.leetcodeId || problem.id?.slice(-4)}
                       </td>
                       <td>
                         <div className="flex items-center gap-2">
                           <Link
                             to={`/problems/${problem.id}`}
-                            className="font-bold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors"
+                            className="font-bold text-sm text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors"
                           >
                             {problem.title}
                           </Link>
-                          {problem.userState?.reviewDue && (
-                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] font-semibold flex items-center gap-0.5">
+                          {problem.userState?.reviewDue ? (
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] font-bold flex items-center gap-0.5">
                               <Target className="w-2.5 h-2.5" /> Recall Due
                             </span>
-                          )}
+                          ) : problem.originalDueProblemId ? (
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--brand-light)] text-[var(--brand-primary)] border border-[var(--border-accent)] font-bold flex items-center gap-0.5">
+                              <Sparkles className="w-2.5 h-2.5" /> Scheduled Recall
+                            </span>
+                          ) : null}
                         </div>
                       </td>
                       <td>
@@ -287,7 +300,7 @@ export default function ProblemLibrary() {
                       </td>
                       <td>
                         {problem.userState?.solved ? (
-                          <div className="w-36">
+                          <div className="w-40">
                             <MasteryBar
                               value={problem.userState.mastery}
                               showLabel={true}
@@ -301,13 +314,19 @@ export default function ProblemLibrary() {
                         )}
                       </td>
                       <td>
-                        {problem.userState?.solved ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-success)]">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Solved
-                          </span>
-                        ) : problem.userState?.reviewDue ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--status-danger)]">
+                        {problem.userState?.reviewDue ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--status-danger)]">
                             <Clock className="w-3.5 h-3.5" /> Due Today
+                          </span>
+                        ) : problem.userState?.nextReviewDate && !problem.userState?.solved ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)]">
+                            <Calendar className="w-3.5 h-3.5 text-[var(--brand-primary)]" /> 
+                            {formatDueDate(problem.userState.nextReviewDate)}
+                          </span>
+                        ) : problem.userState?.solved ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--text-secondary)]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--status-success)]" /> 
+                            {formatDueDate(problem.userState.nextReviewDate)}
                           </span>
                         ) : (
                           <span className="text-xs text-[var(--text-muted)]">Unattempted</span>
@@ -319,14 +338,14 @@ export default function ProblemLibrary() {
                             href={getLeetCodeUrl(problem.titleSlug)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="btn-ghost text-xs p-1.5"
+                            className="btn-ghost text-xs p-1.5 hover:text-[var(--brand-primary)]"
                             title="Open on LeetCode"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
                           <Link
                             to={`/problems/${problem.id}`}
-                            className="btn-secondary text-xs py-1 px-2.5 font-semibold"
+                            className="btn-secondary text-xs py-1 px-3 font-semibold"
                           >
                             <span>Details</span>
                             <ArrowRight className="w-3 h-3" />
@@ -345,15 +364,26 @@ export default function ProblemLibrary() {
                 <div key={problem.id} className="p-4 space-y-3 hover:bg-[var(--bg-hover)] transition-colors">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)] font-semibold block">
+                      <span className="text-[10px] font-mono text-[var(--text-muted)] font-bold block">
                         #{problem.leetcodeId || problem.id?.slice(-4)}
                       </span>
-                      <Link
-                        to={`/problems/${problem.id}`}
-                        className="font-bold text-sm text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
-                      >
-                        {problem.title}
-                      </Link>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Link
+                          to={`/problems/${problem.id}`}
+                          className="font-bold text-sm text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+                        >
+                          {problem.title}
+                        </Link>
+                        {problem.userState?.reviewDue ? (
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--status-danger-bg)] text-[var(--status-danger)] border border-[var(--status-danger-border)] font-bold flex items-center gap-0.5">
+                            <Target className="w-2.5 h-2.5" /> Recall Due
+                          </span>
+                        ) : problem.originalDueProblemId ? (
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[var(--brand-light)] text-[var(--brand-primary)] border border-[var(--border-accent)] font-bold flex items-center gap-0.5">
+                            <Sparkles className="w-2.5 h-2.5" /> Scheduled Recall
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                     <DifficultyBadge difficulty={problem.difficulty} size="xs" />
                   </div>
@@ -370,15 +400,21 @@ export default function ProblemLibrary() {
                   </div>
 
                   {/* Mastery & Actions Footer */}
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-xs">
+                  <div className="flex items-center justify-between pt-2.5 border-t border-[var(--border-subtle)] text-xs">
                     <div>
-                      {problem.userState?.solved ? (
-                        <span className="font-mono font-bold text-[var(--status-success)]">
-                          {problem.userState.mastery}% mastery
-                        </span>
-                      ) : problem.userState?.reviewDue ? (
-                        <span className="font-mono text-[var(--status-danger)] font-bold">
+                      {problem.userState?.reviewDue ? (
+                        <span className="font-mono text-[var(--status-danger)] font-bold text-xs">
                           Recall Due Today
+                        </span>
+                      ) : problem.userState?.nextReviewDate && !problem.userState?.solved ? (
+                        <span className="font-mono font-bold text-[var(--brand-primary)] text-xs flex flex-col">
+                          <span>Scheduled Recall</span>
+                          <span className="text-[10px] text-[var(--text-secondary)]">{formatDueDate(problem.userState.nextReviewDate)}</span>
+                        </span>
+                      ) : problem.userState?.solved ? (
+                        <span className="font-mono font-bold text-[var(--status-success)] text-xs flex flex-col">
+                          <span>{problem.userState.mastery}% mastery</span>
+                          <span className="text-[10px] text-[var(--text-secondary)]">{formatDueDate(problem.userState.nextReviewDate)}</span>
                         </span>
                       ) : (
                         <span className="text-[var(--text-muted)]">Unsolved</span>
@@ -397,7 +433,7 @@ export default function ProblemLibrary() {
                       </a>
                       <Link
                         to={`/problems/${problem.id}`}
-                        className="btn-secondary text-xs py-1 px-2.5 font-semibold"
+                        className="btn-secondary text-xs py-1 px-3 font-semibold"
                       >
                         Details
                       </Link>
@@ -413,23 +449,23 @@ export default function ProblemLibrary() {
       {/* Pagination Controls */}
       {totalProblems > limit && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between panel-card p-4 gap-4">
-          <span className="text-xs text-[var(--text-secondary)] font-semibold text-center sm:text-left">
-            Showing {(page - 1) * limit + 1} to {Math.min(page * limit, totalProblems)} of {totalProblems} problems
+          <span className="text-xs text-[var(--text-secondary)] font-semibold text-center sm:text-left font-mono">
+            Showing {(page - 1) * limit + 1}–{Math.min(page * limit, totalProblems)} of {totalProblems.toLocaleString()} problems (Page {page} of {totalPages})
           </span>
           <div className="flex items-center justify-center gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-50"
+              className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
             >
-              Previous
+              <ChevronLeft className="w-3.5 h-3.5" /> Previous
             </button>
             <button
               onClick={() => setPage(p => p + 1)}
               disabled={page * limit >= totalProblems}
-              className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-50"
+              className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
             >
-              Next
+              Next <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

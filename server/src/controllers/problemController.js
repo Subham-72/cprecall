@@ -4,6 +4,7 @@ import ProblemMastery from "../models/ProblemMastery.js";
 import PatternMastery from "../models/PatternMastery.js";
 import AcceptedSolution from "../models/AcceptedSolution.js";
 import FSRSState from "../models/FSRSState.js";
+import { selectRecallTargets } from "../services/fsrs/recallSelector.js";
 
 /**
  * GET /api/problems
@@ -27,10 +28,76 @@ export const getProblems = async (req, res, next) => {
     let filter = {};
     if (difficulty) filter.difficulty = difficulty;
     if (pattern) filter.patterns = pattern;
-    if (search) filter.title = { $regex: search, $options: "i" };
+    if (search) {
+      const cleanSearch = search.replace(/^#/, "").trim();
+      const isNum = !isNaN(cleanSearch) && cleanSearch !== "";
+      if (isNum) {
+        filter.$or = [
+          { title: { $regex: search, $options: "i" } },
+          { leetcodeId: parseInt(cleanSearch) }
+        ];
+      } else {
+        filter.title = { $regex: search, $options: "i" };
+      }
+    }
 
-    // Get problems
-    let problems = await Problem.find(filter)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    // Apply status filter directly to DB query for accurate pagination & instant display
+    // EXCEPT for 'recall', which requires a complex secondary lookup. We'll handle 'recall' separately.
+    let isRecallMode = false;
+    let recallResolvedTargets = [];
+    
+    if (status === "solved") {
+      const masteries = await ProblemMastery.find({ userId }).select("problemId");
+      const solvedIds = masteries.map((m) => m.problemId);
+      filter._id = { $in: solvedIds };
+    } else if (status === "unsolved") {
+      const masteries = await ProblemMastery.find({ userId }).select("problemId");
+      const solvedIds = masteries.map((m) => m.problemId);
+      filter._id = { $nin: solvedIds };
+    } else if (status === "recall") {
+      isRecallMode = true;
+      const dueToday = await FSRSState.find({
+        userId,
+        nextReviewDate: { $lt: tomorrow },
+      })
+      .populate({
+        path: "problemId",
+        select: "title difficulty patterns",
+      })
+      .lean();
+      
+      // Resolve the actual target problems for due reviews
+      recallResolvedTargets = await selectRecallTargets(dueToday, userId);
+      const recallIds = recallResolvedTargets.map((target) => target.problem._id);
+      filter._id = { $in: recallIds.length > 0 ? recallIds : ["000000000000000000000000"] };
+    } else if (status === "scheduled") {
+      isRecallMode = true;
+      const futureScheduled = await FSRSState.find({
+        userId,
+        nextReviewDate: { $gte: tomorrow },
+      })
+      .populate({
+        path: "problemId",
+        select: "title difficulty patterns",
+      })
+      .lean();
+      
+      // Resolve the actual target problems for future scheduled reviews
+      recallResolvedTargets = await selectRecallTargets(futureScheduled, userId);
+      const recallIds = recallResolvedTargets.map((target) => target.problem._id);
+      filter._id = { $in: recallIds.length > 0 ? recallIds : ["000000000000000000000000"] };
+    }
+
+    // Get total count for exact pagination
+    const total = await Problem.countDocuments(filter);
+
+    // Get paginated problems
+    const problems = await Problem.find(filter)
       .skip(parseInt(offset))
       .limit(parseInt(limit));
 
@@ -43,10 +110,10 @@ export const getProblems = async (req, res, next) => {
 
     const masteriesByProblemId = {};
     masteries.forEach((m) => {
-      masteriesByProblemId[m.problemId] = m;
+      masteriesByProblemId[m.problemId.toString()] = m;
     });
 
-    // Get FSRS states
+    // Get FSRS states for this page
     const fsrsStates = await FSRSState.find({
       userId,
       problemId: { $in: problemIds },
@@ -54,47 +121,58 @@ export const getProblems = async (req, res, next) => {
 
     const fsrsByProblemId = {};
     fsrsStates.forEach((f) => {
-      fsrsByProblemId[f.problemId] = f;
+      fsrsByProblemId[f.problemId.toString()] = f;
     });
 
-    // Combine and filter by status if needed
-    let combined = problems.map((p) => ({
-      id: p._id,
-      leetcodeId: p.leetcodeId,
-      title: p.title,
-      titleSlug: p.titleSlug,
-      difficulty: p.difficulty,
-      patterns: p.patterns,
-      userState: masteriesByProblemId[p._id]
-        ? {
-            solved: true,
-            mastery: masteriesByProblemId[p._id].mastery,
-            reviewDue:
-              fsrsByProblemId[p._id] &&
-              new Date(fsrsByProblemId[p._id].nextReviewDate) <= new Date(),
-          }
-        : {
-            solved: false,
-            mastery: null,
-            reviewDue: false,
-          },
-    }));
-
-    // Apply status filter after combining
-    if (status === "solved") {
-      combined = combined.filter((p) => p.userState.solved);
-    } else if (status === "unsolved") {
-      combined = combined.filter((p) => !p.userState.solved);
-    } else if (status === "recall") {
-      combined = combined.filter((p) => p.userState.reviewDue);
+    // Create lookup for recall targets if in recall mode
+    const recallTargetLookup = {};
+    if (isRecallMode) {
+      recallResolvedTargets.forEach(target => {
+        recallTargetLookup[target.problem._id.toString()] = target;
+      });
     }
 
-    // Get total count for pagination
-    const totalQuery = {};
-    if (difficulty) totalQuery.difficulty = difficulty;
-    if (pattern) totalQuery.patterns = pattern;
-    if (search) totalQuery.title = { $regex: search, $options: "i" };
-    const total = await Problem.countDocuments(totalQuery);
+    // Combine
+    const combined = problems.map((p) => {
+      let isReviewDue = false;
+      let nextRevDate = null;
+      let originalDueId = null;
+      
+      const pIdStr = p._id.toString();
+      if (isRecallMode && recallTargetLookup[pIdStr]) {
+         const targetInfo = recallTargetLookup[pIdStr];
+         originalDueId = targetInfo.originalDueProblemId;
+         nextRevDate = targetInfo.nextReviewDate || null;
+         isReviewDue = nextRevDate ? new Date(nextRevDate) < tomorrow : false;
+      } else {
+         isReviewDue = fsrsByProblemId[pIdStr] && new Date(fsrsByProblemId[pIdStr].nextReviewDate) < tomorrow;
+         nextRevDate = fsrsByProblemId[pIdStr]?.nextReviewDate || null;
+      }
+
+      return {
+        id: p._id,
+        leetcodeId: p.leetcodeId,
+        title: p.title,
+        titleSlug: p.titleSlug,
+        difficulty: p.difficulty,
+        patterns: p.patterns,
+        userState: masteriesByProblemId[pIdStr]
+          ? {
+              solved: true,
+              mastery: masteriesByProblemId[pIdStr].mastery,
+              reviewDue: isReviewDue,
+              nextReviewDate: nextRevDate,
+            }
+          : {
+              solved: false,
+              mastery: null,
+              reviewDue: isReviewDue,
+              nextReviewDate: nextRevDate,
+            },
+        // Include the crucial link back to A if this is B
+        ...(originalDueId && { originalDueProblemId: originalDueId })
+      };
+    });
 
     res.status(200).json({
       problems: combined,

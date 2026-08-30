@@ -1,48 +1,75 @@
+import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 
 export default function StatCard({ icon: Icon, label, value, subtitle, trend, color = 'violet' }) {
   const colorMap = {
-    violet: 'from-brand-violet/20 to-brand-violet/5 border-brand-violet/20',
-    cyan: 'from-brand-cyan/20 to-brand-cyan/5 border-brand-cyan/20',
-    green: 'from-easy/20 to-easy/5 border-easy/20',
-    amber: 'from-medium/20 to-medium/5 border-medium/20',
-    red: 'from-hard/20 to-hard/5 border-hard/20',
+    violet: {
+      bg: 'rgba(99, 102, 241, 0.1)',
+      border: 'rgba(99, 102, 241, 0.25)',
+      text: 'var(--brand-primary)',
+      glow: 'rgba(99, 102, 241, 0.2)',
+    },
+    cyan: {
+      bg: 'rgba(6, 182, 212, 0.1)',
+      border: 'rgba(6, 182, 212, 0.25)',
+      text: 'var(--brand-secondary)',
+      glow: 'rgba(6, 182, 212, 0.2)',
+    },
+    green: {
+      bg: 'rgba(16, 185, 129, 0.1)',
+      border: 'rgba(16, 185, 129, 0.25)',
+      text: 'var(--status-success)',
+      glow: 'rgba(16, 185, 129, 0.2)',
+    },
+    amber: {
+      bg: 'rgba(245, 158, 11, 0.1)',
+      border: 'rgba(245, 158, 11, 0.25)',
+      text: 'var(--status-warning)',
+      glow: 'rgba(245, 158, 11, 0.2)',
+    },
+    red: {
+      bg: 'rgba(244, 63, 94, 0.1)',
+      border: 'rgba(244, 63, 94, 0.25)',
+      text: 'var(--status-danger)',
+      glow: 'rgba(244, 63, 94, 0.2)',
+    },
   };
 
+  const scheme = colorMap[color] || colorMap.violet;
+
   return (
-    <div className={`
-      relative overflow-hidden rounded-[var(--radius-card)] p-5
-      bg-gradient-to-br ${colorMap[color]}
-      border backdrop-blur-xl
-      transition-all duration-300 hover:scale-[1.02] hover:shadow-[var(--shadow-glow-violet)]
-      group
-    `}>
+    <div className="panel-card p-5 relative overflow-hidden group hover:scale-[1.01] transition-all duration-300">
       {/* Decorative glow */}
-      <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full bg-brand-violet/10 blur-2xl 
-                      group-hover:bg-brand-violet/20 transition-all duration-500" />
+      <div 
+        className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-2xl opacity-40 group-hover:opacity-70 transition-opacity duration-500"
+        style={{ background: scheme.glow }}
+      />
 
       <div className="flex items-start justify-between relative z-10">
         <div className="flex-1">
-          <p className="text-text-secondary text-xs font-medium uppercase tracking-wider mb-1">
+          <p className="label-caps mb-1">
             {label}
           </p>
-          <p className="text-3xl font-bold text-text-primary">
+          <p className="metric-lg text-[var(--text-primary)]">
             {value}
           </p>
           {subtitle && (
-            <p className="text-text-muted text-sm mt-1">{subtitle}</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-1">{subtitle}</p>
           )}
         </div>
 
         <div className="flex flex-col items-end gap-2">
           {Icon && (
-            <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
-              <Icon className="w-5 h-5 text-text-accent" />
+            <div 
+              className="w-10 h-10 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110"
+              style={{ background: scheme.bg, color: scheme.text, border: `1px solid ${scheme.border}` }}
+            >
+              <Icon className="w-5 h-5" />
             </div>
           )}
           {trend !== undefined && (
-            <div className={`flex items-center gap-1 text-xs font-medium ${
-              trend > 0 ? 'text-easy' : trend < 0 ? 'text-hard' : 'text-text-muted'
+            <div className={`flex items-center gap-1 text-xs font-semibold ${
+              trend > 0 ? 'text-[var(--status-success)]' : trend < 0 ? 'text-[var(--status-danger)]' : 'text-[var(--text-muted)]'
             }`}>
               {trend > 0 ? <TrendingUp className="w-3 h-3" /> :
                trend < 0 ? <TrendingDown className="w-3 h-3" /> :

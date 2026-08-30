@@ -76,10 +76,10 @@ export const api = {
 
   getPattern: (id) => request(`/patterns/${id}`),
 
-  submitReview: (problemId, status) =>
+  submitReview: (problemId, status, satisfiedByProblemId) =>
     request("/reviews", {
       method: "POST",
-      body: JSON.stringify({ problemId, status }),
+      body: JSON.stringify({ problemId, status, satisfiedByProblemId }),
     }),
 
   getRecommendations: () => request("/recommendations"),

@@ -35,6 +35,10 @@ const reviewHistorySchema = new mongoose.Schema(
       enum: ["completed", "skipped", "failed"],
       default: "completed",
     },
+    satisfiedByProblemId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Problem",
+    },
   },
   {
     timestamps: true,

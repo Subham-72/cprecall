@@ -17,13 +17,17 @@ import {
   FileText,
   Sparkles,
   Layers,
-  Award
+  Award,
+  ShieldCheck,
+  TrendingUp,
+  BrainCircuit,
+  Info
 } from 'lucide-react';
 import api from '../../services/api';
 import { getLeetCodeUrl } from '../../services/utils';
 import DifficultyBadge from '../../components/common/DifficultyBadge';
 import PatternTag from '../../components/common/PatternTag';
-import MasteryIndicator from '../../components/common/MasteryIndicator';
+import MasteryRing from '../../components/common/MasteryRing';
 import MasteryBar from '../../components/common/MasteryBar';
 import LoadingState from '../../components/common/LoadingState';
 
@@ -38,7 +42,7 @@ export default function ProblemDetails() {
     async function loadProblem() {
       setLoading(true);
       setError(null);
-      setProblem(null); // Clear previous problem state completely before loading the new one
+      setProblem(null); // Clear previous state on problem switch to prevent cross-contamination
       try {
         const data = await api.getProblem(id);
         setProblem(data);
@@ -59,12 +63,12 @@ export default function ProblemDetails() {
     }
   };
 
-  if (loading) return <LoadingState text="Loading problem details & algorithmic analysis..." />;
+  if (loading) return <LoadingState text="Loading problem details & algorithmic analysis..." skeleton={true} />;
   if (error || !problem) {
     return (
-      <div className="panel-card p-12 text-center space-y-4">
-        <p className="text-[var(--status-danger)] font-semibold">{error || 'Problem not found'}</p>
-        <Link to="/problems" className="btn-secondary text-xs inline-flex items-center gap-1.5">
+      <div className="panel-card p-12 text-center space-y-4 max-w-lg mx-auto mt-10">
+        <p className="text-[var(--status-danger)] font-bold text-base">{error || 'Problem not found'}</p>
+        <Link to="/problems" className="btn-secondary text-xs inline-flex items-center gap-2">
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Problem Library
         </Link>
       </div>
@@ -90,22 +94,22 @@ export default function ProblemDetails() {
   const acceptedCode = userState.acceptedSolution?.code;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 page-content">
       {/* Top Bar: Back & Solve Action */}
       <div className="flex items-center justify-between gap-4">
         <Link
           to="/problems"
-          className="btn-ghost text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] -ml-2"
+          className="btn-ghost text-xs text-[var(--text-secondary)] hover:text-[var(--brand-primary)] -ml-2 gap-1.5"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Library</span>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Problem Library</span>
         </Link>
 
         <a
           href={getLeetCodeUrl(titleSlug)}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn-primary text-xs"
+          className="btn-primary text-xs shadow-sm"
         >
           <span>Solve on LeetCode</span>
           <ExternalLink className="w-3.5 h-3.5" />
@@ -113,14 +117,19 @@ export default function ProblemDetails() {
       </div>
 
       {/* Problem Header Card */}
-      <div className="panel-card p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-3">
+      <div className="panel-card p-6 sm:p-8 relative overflow-hidden">
+        <div 
+          className="absolute top-0 right-0 w-80 h-80 rounded-full pointer-events-none opacity-20 blur-3xl"
+          style={{ background: 'radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%)' }}
+        />
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-3 max-w-3xl">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[var(--text-muted)] text-sm font-mono font-bold">
+              <span className="text-[var(--text-muted)] text-sm font-mono font-bold bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-subtle)]">
                 #{leetcodeId}
               </span>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
                 {title}
               </h1>
               <DifficultyBadge difficulty={difficulty} />
@@ -128,7 +137,7 @@ export default function ProblemDetails() {
 
             {/* Pattern Badges */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-[var(--text-muted)] mr-1 font-semibold">DSA Patterns:</span>
+              <span className="text-xs text-[var(--text-muted)] font-mono font-bold uppercase mr-1">DSA Patterns:</span>
               {patternsWithMastery.map((pat) => (
                 <PatternTag
                   key={pat.name}
@@ -141,18 +150,18 @@ export default function ProblemDetails() {
             </div>
           </div>
 
-          {/* Individual Problem Mastery Gauge */}
+          {/* Problem Mastery Gauge */}
           {solved && (
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] self-start md:self-auto">
-              <MasteryIndicator value={mastery} size={56} strokeWidth={5} />
+            <div className="flex items-center gap-4 p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] self-start md:self-auto shadow-xs">
+              <MasteryRing value={mastery} size={64} strokeWidth={5} />
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] block">
+                <span className="label-caps block">
                   Problem Mastery
                 </span>
                 <span className="text-xs text-[var(--text-secondary)] font-medium">
                   Latest solve session
                 </span>
-                <span className="text-[11px] font-mono text-[var(--brand-primary)] font-bold block mt-0.5">
+                <span className="text-xs font-mono text-[var(--brand-primary)] font-bold block mt-1">
                   FSRS Rating: {fsrs?.rating ?? '—'}/4
                 </span>
               </div>
@@ -160,13 +169,13 @@ export default function ProblemDetails() {
           )}
         </div>
 
-        {/* Problem Description & Constraints (if cached) */}
+        {/* Problem Description & Constraints */}
         {p.description && (
-          <div className="mt-5 pt-4 border-t border-[var(--border-subtle)] space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+          <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] space-y-2.5">
+            <h3 className="label-caps flex items-center gap-1.5 text-[var(--brand-primary)]">
               <FileText className="w-3.5 h-3.5" /> Problem Context & Requirements
             </h3>
-            <div className="text-xs text-[var(--text-secondary)] leading-relaxed max-h-48 overflow-y-auto pr-2 bg-[var(--bg-elevated)] p-3.5 rounded-lg border border-[var(--border-subtle)]">
+            <div className="text-xs text-[var(--text-secondary)] leading-relaxed max-h-48 overflow-y-auto pr-2 bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-subtle)] font-mono selection:bg-[var(--brand-primary)] selection:text-white">
               {p.description}
             </div>
           </div>
@@ -179,105 +188,107 @@ export default function ProblemDetails() {
           {/* 5-Component Mastery Breakdown & Solving Facts */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left 2 Cols: 5-Component Breakdown */}
-            <div className="panel-card p-6 lg:col-span-2 space-y-4">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-[var(--brand-primary)]" />
-                  <h2 className="font-bold text-sm sm:text-base text-[var(--text-primary)]">
-                    Mastery Score Breakdown
+            <div className="panel-card p-6 lg:col-span-2 space-y-5">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <Zap className="w-5 h-5 text-[var(--brand-primary)]" />
+                  <h2 className="font-bold text-base text-[var(--text-primary)]">
+                    5-Component Mastery Breakdown
                   </h2>
                 </div>
-                <span className="text-xs font-mono font-bold text-[var(--brand-primary)] bg-[var(--brand-light)] px-2.5 py-0.5 rounded-md border border-[var(--border-accent)]">
-                  Score: {mastery}%
+                <span className="text-xs font-mono font-extrabold text-[var(--brand-primary)] bg-[var(--brand-light)] px-3 py-1 rounded-lg border border-[var(--border-accent)]">
+                  Session Score: {mastery}%
                 </span>
               </div>
 
-              <div className="space-y-3.5 pt-1">
+              <div className="space-y-4 pt-1">
                 <MasteryBar
-                  label="Solution Efficiency (Runtime & Memory)"
+                  label="Solution Efficiency (Runtime & Memory vs Constraints)"
                   value={masteryBreakdown?.solutionEfficiency ?? 0}
                   weight={25}
                 />
                 <MasteryBar
-                  label="Time Complexity Score"
+                  label="Time Complexity Score (Optimal Big-O Alignment)"
                   value={masteryBreakdown?.timeComplexity ?? 0}
                   weight={25}
                 />
                 <MasteryBar
-                  label="Submissions Until Success"
+                  label="Submissions Until Success (Single-attempt Bonus)"
                   value={masteryBreakdown?.submissionsUntilSuccess ?? 0}
                   weight={20}
                 />
                 <MasteryBar
-                  label="Time Taken (Difficulty Normalized)"
+                  label="Time Taken (Difficulty Normalized Target)"
                   value={masteryBreakdown?.timeTaken ?? 0}
                   weight={15}
                 />
                 <MasteryBar
-                  label="Hints Used Penalty"
+                  label="Hints Used Penalty (Unassisted Solving Reward)"
                   value={masteryBreakdown?.hintsUsed ?? 0}
                   weight={15}
                 />
               </div>
 
-              <div className="pt-2 text-[11px] text-[var(--text-muted)] bg-[var(--bg-elevated)] p-3 rounded-lg border border-[var(--border-subtle)] leading-relaxed">
-                💡 <em>Mastery Formulation:</em> Score reflects the latest solve session ($25\% + 25\% + 20\% + 15\% + 15\%$). Cumulative pattern mastery across all related problems is viewable on the Pattern Dashboard.
+              <div className="pt-2 text-[11px] text-[var(--text-muted)] bg-[var(--bg-elevated)] p-3.5 rounded-xl border border-[var(--border-subtle)] leading-relaxed">
+                💡 <strong className="text-[var(--text-secondary)]">Mastery Formulation:</strong> Score is calculated from the 5 standard CPRecal weights (25% + 25% + 20% + 15% + 15%). Cumulative pattern mastery across all related problems is viewable on the Pattern Dashboard.
               </div>
             </div>
 
             {/* Right Col: Solving Facts & FSRS State */}
             <div className="space-y-6">
               {/* Session Metrics */}
-              <div className="panel-card p-5 space-y-3">
-                <h3 className="font-bold text-xs sm:text-sm text-[var(--text-primary)] flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+              <div className="panel-card p-5 space-y-3.5">
+                <h3 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3">
                   <CheckCircle2 className="w-4 h-4 text-[var(--status-success)]" />
-                  Session Metrics
+                  Session Performance Metrics
                 </h3>
 
-                <div className="space-y-2.5 text-xs">
+                <div className="space-y-3 text-xs">
                   <div className="flex justify-between items-center text-[var(--text-secondary)]">
-                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Time Taken</span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{solvingData?.timeTaken || '—'}</span>
+                    <span className="flex items-center gap-2"><Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Time Taken</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{solvingData?.timeTaken || '—'}</span>
                   </div>
                   <div className="flex justify-between items-center text-[var(--text-secondary)]">
-                    <span className="flex items-center gap-1.5"><Repeat className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Submissions</span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{solvingData?.submissions || 1} attempt(s)</span>
+                    <span className="flex items-center gap-2"><Repeat className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Submissions</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{solvingData?.submissions || 1} attempt(s)</span>
                   </div>
                   <div className="flex justify-between items-center text-[var(--text-secondary)]">
-                    <span className="flex items-center gap-1.5"><Cpu className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Runtime</span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{solvingData?.runtime || '—'}</span>
+                    <span className="flex items-center gap-2"><Cpu className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Runtime</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{solvingData?.runtime || '—'}</span>
                   </div>
                   <div className="flex justify-between items-center text-[var(--text-secondary)]">
-                    <span className="flex items-center gap-1.5"><HardDrive className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Memory</span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{solvingData?.memory || '—'}</span>
+                    <span className="flex items-center gap-2"><HardDrive className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Memory</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{solvingData?.memory || '—'}</span>
                   </div>
                   <div className="flex justify-between items-center text-[var(--text-secondary)]">
-                    <span className="flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Hints Used</span>
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">{solvingData?.hintsUsed ?? 0}</span>
+                    <span className="flex items-center gap-2"><HelpCircle className="w-3.5 h-3.5 text-[var(--text-muted)]" /> Hints Used</span>
+                    <span className="font-mono font-bold text-[var(--text-primary)]">{solvingData?.hintsUsed ?? 0}</span>
                   </div>
                 </div>
               </div>
 
               {/* FSRS Spaced Repetition Info */}
               {fsrs && (
-                <div className="panel-card p-5 space-y-3">
-                  <h3 className="font-bold text-xs sm:text-sm text-[var(--text-primary)] flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                <div className="panel-card p-5 space-y-3.5">
+                  <h3 className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3">
                     <Calendar className="w-4 h-4 text-[var(--brand-secondary)]" />
                     FSRS Memory State
                   </h3>
 
-                  <div className="space-y-2 text-xs">
+                  <div className="space-y-2.5 text-xs">
                     <div className="flex justify-between text-[var(--text-secondary)]">
                       <span>Recall Interval</span>
-                      <span className="font-mono font-bold text-[var(--brand-primary)]">{fsrs.interval} days</span>
+                      <span className="font-mono font-bold text-[var(--brand-primary)] text-sm">{fsrs.interval} days</span>
                     </div>
                     <div className="flex justify-between text-[var(--text-secondary)]">
                       <span>Ease Factor</span>
-                      <span className="font-mono font-semibold text-[var(--text-primary)]">{fsrs.easeFactor}</span>
+                      <span className="font-mono font-bold text-[var(--text-primary)]">{fsrs.easeFactor}</span>
                     </div>
                     <div className="flex justify-between text-[var(--text-secondary)]">
                       <span>Review State</span>
-                      <span className="font-mono font-semibold text-[var(--status-success)]">Active</span>
+                      <span className="font-mono font-bold text-[var(--status-success)] flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" /> Active Schedule
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -287,53 +298,53 @@ export default function ProblemDetails() {
 
           {/* Context-Aware Algorithmic Analysis (Gemini + Problem Understanding) */}
           {analysis && (
-            <div className="panel-card p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-[var(--brand-primary)]" />
-                  <h2 className="font-bold text-sm sm:text-base text-[var(--text-primary)]">
+            <div className="panel-card p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <BrainCircuit className="w-5 h-5 text-[var(--brand-primary)]" />
+                  <h2 className="font-bold text-base sm:text-lg text-[var(--text-primary)]">
                     Problem-Aware Algorithmic Analysis
                   </h2>
                 </div>
-                <span className="text-[10px] font-mono text-[var(--brand-secondary)] bg-[var(--bg-elevated)] px-2.5 py-0.5 rounded-md border border-[var(--border-subtle)] font-semibold">
-                  Evaluated with Problem Constraints
+                <span className="text-[10px] font-mono text-[var(--brand-secondary)] bg-[var(--bg-elevated)] px-3 py-1 rounded-full border border-[var(--border-subtle)] font-bold">
+                  Evaluated Against Real Problem Constraints
                 </span>
               </div>
 
               {/* Complexity Comparison Badges Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <span className="label-caps block mb-1.5">
                     Your Time Complexity
                   </span>
-                  <span className="font-mono font-bold text-sm text-[var(--brand-primary)]">
+                  <span className="font-mono font-extrabold text-base text-[var(--brand-primary)]">
                     {analysis.actualTimeComplexity || analysis.actualTC || "—"}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1">
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <span className="label-caps block mb-1.5">
                     Optimal Time Complexity
                   </span>
-                  <span className="font-mono font-bold text-sm text-[var(--status-success)]">
+                  <span className="font-mono font-extrabold text-base text-[var(--status-success)]">
                     {analysis.optimalTimeComplexity || analysis.optimalTC || "—"}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1">
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <span className="label-caps block mb-1.5">
                     Your Space Complexity
                   </span>
-                  <span className="font-mono font-bold text-sm text-[var(--brand-secondary)]">
+                  <span className="font-mono font-extrabold text-base text-[var(--brand-secondary)]">
                     {analysis.actualSpaceComplexity || analysis.actualSC || "—"}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-                  <span className="text-[10px] uppercase font-bold text-[var(--text-muted)] block mb-1">
+                <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <span className="label-caps block mb-1.5">
                     Optimal Space Complexity
                   </span>
-                  <span className="font-mono font-bold text-sm text-[var(--status-success)]">
+                  <span className="font-mono font-extrabold text-base text-[var(--status-success)]">
                     {analysis.optimalSpaceComplexity || analysis.optimalSC || "—"}
                   </span>
                 </div>
@@ -341,12 +352,12 @@ export default function ProblemDetails() {
 
               {/* Rich Pedagogical Cards Breakdown */}
               {analysis.richAnalysis ? (
-                <div className="space-y-3.5 pt-1">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="space-y-4 pt-1">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Problem Requirements & Constraints */}
                     {analysis.richAnalysis.problemUnderstanding && (
-                      <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)] block">
+                      <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-primary)] block font-mono">
                           📋 Problem Requirements & Constraints
                         </span>
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -357,8 +368,8 @@ export default function ProblemDetails() {
 
                     {/* Your Approach */}
                     {analysis.richAnalysis.yourApproach && (
-                      <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-secondary)] block">
+                      <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-secondary)] block font-mono">
                           💡 Your Approach
                         </span>
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -368,11 +379,11 @@ export default function ProblemDetails() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Correctness & Edge Cases */}
                     {analysis.richAnalysis.correctness && (
-                      <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-success)] block">
+                      <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-success)] block font-mono">
                           ✅ Correctness & Edge Cases
                         </span>
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -383,8 +394,8 @@ export default function ProblemDetails() {
 
                     {/* Expected / Optimal Approach */}
                     {analysis.richAnalysis.optimalApproach && (
-                      <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-info)] block">
+                      <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-info)] block font-mono">
                           🎯 Expected / Optimal Approach
                         </span>
                         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -396,8 +407,8 @@ export default function ProblemDetails() {
 
                   {/* Comparison & Efficiency Assessment */}
                   {(analysis.richAnalysis.comparison || analysis.richAnalysis.efficiencyAssessment) && (
-                    <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] block">
+                    <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-primary)] block font-mono">
                         ⚖️ Comparison & Efficiency Assessment
                       </span>
                       {analysis.richAnalysis.comparison && (
@@ -417,15 +428,15 @@ export default function ProblemDetails() {
 
                   {/* Improvement Suggestions */}
                   {analysis.richAnalysis.improvementSuggestions && (
-                    <div className="p-4 rounded-lg bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-xs text-[var(--status-success)] space-y-1">
-                      <strong className="block font-bold">✨ Key Takeaways & Improvement Suggestions:</strong>
+                    <div className="p-4.5 rounded-xl bg-[var(--status-success-bg)] border border-[var(--status-success-border)] text-xs text-[var(--status-success)] space-y-1.5 shadow-xs">
+                      <strong className="block font-bold text-sm">✨ Key Takeaways & Improvement Suggestions:</strong>
                       <p className="text-xs leading-relaxed opacity-95">{analysis.richAnalysis.improvementSuggestions}</p>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="p-4 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
-                  <strong className="text-[var(--text-primary)] block mb-1">Complexity Breakdown:</strong>
+                <div className="p-4.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
+                  <strong className="text-[var(--text-primary)] block mb-1 font-mono">Complexity Breakdown:</strong>
                   {analysis.explanation || "No qualitative explanation available."}
                 </div>
               )}
@@ -434,29 +445,39 @@ export default function ProblemDetails() {
 
           {/* Accepted Code Block */}
           {acceptedCode && (
-            <div className="panel-card p-6 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                <div className="flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-[var(--brand-primary)]" />
-                  <h2 className="font-bold text-sm sm:text-base text-[var(--text-primary)]">
+            <div className="panel-card p-6 sm:p-8 space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+                <div className="flex items-center gap-2.5">
+                  <Code2 className="w-5 h-5 text-[var(--brand-primary)]" />
+                  <h2 className="font-bold text-base text-[var(--text-primary)]">
                     Accepted Solution Code
                   </h2>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-semibold text-[var(--text-muted)] px-2.5 py-0.5 rounded bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-mono font-bold text-[var(--text-muted)] px-3 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
                     {solvingData?.language || 'Python3'}
                   </span>
                   <button
                     onClick={copyCode}
-                    className="btn-ghost text-xs p-1.5"
-                    title="Copy code"
+                    className="btn-secondary text-xs py-1 px-3"
+                    title="Copy code to clipboard"
                   >
-                    {copied ? <Check className="w-3.5 h-3.5 text-[var(--status-success)]" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--status-success)]" />
+                        <span className="text-[var(--status-success)]">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
 
-              <pre className="p-4 rounded-lg bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] overflow-x-auto leading-relaxed">
+              <pre className="code-block text-xs">
                 <code>{acceptedCode}</code>
               </pre>
             </div>
@@ -464,14 +485,14 @@ export default function ProblemDetails() {
         </div>
       ) : (
         /* Unsolved Problem State */
-        <div className="panel-card p-10 text-center space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-[var(--brand-light)] text-[var(--brand-primary)] border border-[var(--border-accent)] flex items-center justify-center mx-auto">
-            <Zap className="w-6 h-6" />
+        <div className="panel-card p-12 text-center space-y-4 max-w-xl mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-[var(--brand-light)] text-[var(--brand-primary)] border border-[var(--border-accent)] flex items-center justify-center mx-auto shadow-[var(--brand-glow)]">
+            <Zap className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">Ready to Practice This Problem?</h2>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto mt-1">
-              You have not solved or logged this problem yet. Open it on LeetCode with the CPRecal Tampermonkey extension active to track your session time, submissions, and mastery.
+            <h2 className="text-xl font-bold text-[var(--text-primary)]">Ready to Master This Problem?</h2>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto mt-1.5 leading-relaxed">
+              You have not solved or logged this problem yet. Open it on LeetCode with the CPRecal Tampermonkey extension active to track your session time, submissions, and mastery score automatically.
             </p>
           </div>
           <div className="pt-2">
@@ -479,7 +500,7 @@ export default function ProblemDetails() {
               href={getLeetCodeUrl(titleSlug)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-primary"
+              className="btn-primary py-2.5 px-5 shadow-sm"
             >
               <span>Solve on LeetCode</span>
               <ExternalLink className="w-4 h-4" />

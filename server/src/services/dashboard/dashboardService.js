@@ -8,6 +8,7 @@ import {
   getStrongPatterns,
   getWeakPatterns,
 } from "../mastery/patternMastery.js";
+import { selectRecallTargets } from "../fsrs/recallSelector.js";
 
 /**
  * Get complete dashboard data for a user
@@ -44,38 +45,19 @@ export async function getDashboardData(userId) {
     })
     .lean();
 
-  // Get problem masteries for due problems
-  const todayRecall = [];
-  for (const dueProblem of dueToday) {
-    const mastery = await ProblemMastery.findOne({
-      userId,
-      problemId: dueProblem.problemId._id,
-    }).select("mastery components");
-
-    // Get pattern masteries for this problem
-    const patternsWithMastery = [];
-    for (const pattern of dueProblem.problemId.patterns) {
-      const patternMastery = await PatternMastery.findOne({
-        userId,
-        pattern,
-      }).select("mastery");
-
-      patternsWithMastery.push({
-        name: pattern,
-        cumulativeMastery: patternMastery?.mastery ?? 0,
-      });
-    }
-
-    todayRecall.push({
-      id: dueProblem.problemId._id,
-      title: dueProblem.problemId.title,
-      difficulty: dueProblem.problemId.difficulty,
-      patterns: dueProblem.problemId.patterns,
-      masteryScore: mastery?.mastery ?? 0,
-      patternsWithMastery,
-      reviewDue: true,
-    });
-  }
+  const resolvedTargets = await selectRecallTargets(dueToday, userId);
+  
+  const todayRecall = resolvedTargets.map(target => ({
+    id: target.problem._id,
+    title: target.problem.title,
+    titleSlug: target.problem.titleSlug,
+    difficulty: target.problem.difficulty,
+    patterns: target.problem.patterns,
+    masteryScore: 0, // Unsolved
+    patternsWithMastery: target.patternsWithMastery,
+    reviewDue: true,
+    originalDueProblemId: target.originalDueProblemId,
+  }));
 
   // Weak and strong patterns
   const weakPatterns = await getWeakPatterns(userId, 3);
@@ -98,8 +80,8 @@ export async function getDashboardData(userId) {
       patternsCovered,
       patternsAttempted: patternsCovered,
       totalPatterns,
-      duePatternsCount: dueToday.length,
-      reviewDue: dueToday.length,
+      duePatternsCount: todayRecall.length,
+      reviewDue: todayRecall.length,
       averageMastery,
     },
     todaysRevision: todayRecall,

@@ -11,7 +11,7 @@ import { updateAfterReview } from "../services/fsrs/scheduler.js";
 export const submitReview = async (req, res, next) => {
   try {
     const userId = req.user.userId;
-    const { problemId, status } = req.body;
+    const { problemId, status, satisfiedByProblemId } = req.body;
 
     if (!problemId || !status) {
       return res.status(400).json({
@@ -61,6 +61,7 @@ export const submitReview = async (req, res, next) => {
       newMastery: mastery.mastery, // Mastery doesn't change from review alone
       fsrsRating: updatedFSRS.rating,
       status,
+      satisfiedByProblemId: satisfiedByProblemId || null,
     });
 
     res.status(200).json({
