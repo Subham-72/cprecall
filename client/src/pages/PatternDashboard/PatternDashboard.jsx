@@ -9,14 +9,10 @@ import {
   AlertTriangle, 
   RotateCcw,
   CircleDashed,
-  Target,
-  Sparkles,
-  CheckCircle2,
-  Clock,
-  TrendingUp
+  Clock
 } from 'lucide-react';
 import api from '../../services/api';
-import { PATTERNS, getLeetCodeUrl, formatDueDate } from '../../services/utils';
+import { formatDueDate } from '../../services/utils';
 import MasteryRing from '../../components/common/MasteryRing';
 import LoadingState from '../../components/common/LoadingState';
 import EmptyState from '../../components/common/EmptyState';

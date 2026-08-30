@@ -15,9 +15,7 @@ import {
   Copy,
   Check,
   FileText,
-  Sparkles,
-  BrainCircuit,
-  Info
+  BrainCircuit
 } from 'lucide-react';
 import api from '../../services/api';
 import { getLeetCodeUrl } from '../../services/utils';

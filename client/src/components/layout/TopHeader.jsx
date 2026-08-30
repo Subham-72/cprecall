@@ -1,6 +1,6 @@
 import React from 'react';
-import { useLocation, Link } from 'react-router-dom';
-import { Menu, Target } from 'lucide-react';
+import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { Menu, Target, Search } from 'lucide-react';
 import ThemeSwitcher from '../common/ThemeSwitcher';
 import { useAuth } from '../../context/AuthContext';
 import { getUserInitials } from '../../utils/userDisplay';
