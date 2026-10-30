@@ -1,6 +1,8 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { getCookieOptions, getClearCookieOptions } from '../config/cookieConfig.js';
+import { isDynamoDB } from '../config/dbBackend.js';
+import userRepo from '../repositories/userRepo.js';
 
 // Helper to generate JWT token
 const signToken = (userId) => {
@@ -26,25 +28,39 @@ export const register = async (req, res, next) => {
       return res.status(400).json({ message: 'Password must be at least 6 characters long.' });
     }
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existingUser) {
-      return res.status(409).json({ message: 'An account with this email already exists.' });
+    let user;
+    if (isDynamoDB()) {
+      const existingUser = await userRepo.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(409).json({ message: 'An account with this email already exists.' });
+      }
+      user = await userRepo.createUser({
+        name: name.trim(),
+        email: email.toLowerCase().trim(),
+        password,
+      });
+    } else {
+      // Check if user already exists
+      const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+      if (existingUser) {
+        return res.status(409).json({ message: 'An account with this email already exists.' });
+      }
+
+      user = await User.create({
+        name: name.trim(),
+        email: email.toLowerCase().trim(),
+        passwordHash: password,
+      });
     }
 
-    const user = await User.create({
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      passwordHash: password,
-    });
-
     // Generate JWT & set HTTP-only cookie
-    const token = signToken(user._id);
+    const userId = user.id || user._id;
+    const token = signToken(userId);
     res.cookie('token', token, getCookieOptions());
 
     return res.status(201).json({
       user: {
-        id: user._id,
+        id: userId,
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
@@ -68,25 +84,37 @@ export const login = async (req, res, next) => {
       return res.status(400).json({ message: 'Please provide email and password.' });
     }
 
-    // Find user and include passwordHash
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash');
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid email or password.' });
+    let user;
+    let isMatch = false;
+
+    if (isDynamoDB()) {
+      user = await userRepo.getUserByEmail(email, { includePassword: true });
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password.' });
+      }
+      isMatch = await user.comparePassword(password);
+    } else {
+      // Find user and include passwordHash
+      user = await User.findOne({ email: email.toLowerCase().trim() }).select('+passwordHash');
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password.' });
+      }
+      // Verify password
+      isMatch = await user.comparePassword(password);
     }
 
-    // Verify password
-    const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
     // Generate JWT & set HTTP-only cookie
-    const token = signToken(user._id);
+    const userId = user.id || user._id;
+    const token = signToken(userId);
     res.cookie('token', token, getCookieOptions());
 
     return res.status(200).json({
       user: {
-        id: user._id,
+        id: userId,
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
@@ -104,14 +132,21 @@ export const login = async (req, res, next) => {
  */
 export const getCurrentUser = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user.userId);
+    let user;
+    if (isDynamoDB()) {
+      user = await userRepo.getUserById(req.user.userId);
+    } else {
+      user = await User.findById(req.user.userId);
+    }
+
     if (!user) {
       return res.status(404).json({ message: 'User not found.' });
     }
 
+    const userId = user.id || user._id;
     return res.status(200).json({
       user: {
-        id: user._id,
+        id: userId,
         name: user.name,
         email: user.email,
         createdAt: user.createdAt,
