@@ -65,8 +65,21 @@ async function request(endpoint, options = {}) {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        const errorMsg =
-          data.message || `API error: ${res.status} ${res.statusText}`;
+        // Automatic retry on 502/504 Bad Gateway (Render cold-start wake-up)
+        if ((res.status === 502 || res.status === 504) && !options._isRetry) {
+          console.log("[API] Gateway timeout (backend waking up). Retrying in 2.5s...");
+          await new Promise((r) => setTimeout(r, 2500));
+          return request(endpoint, { ...options, _isRetry: true });
+        }
+
+        let errorMsg = data.message;
+        if (!errorMsg) {
+          if (res.status === 502 || res.status === 504) {
+            errorMsg = "Backend server is waking up from idle mode (Render takes ~30-40s on cold start). Please wait a moment and try again.";
+          } else {
+            errorMsg = `API error: ${res.status} ${res.statusText}`.trim();
+          }
+        }
         throw new Error(errorMsg);
       }
 
