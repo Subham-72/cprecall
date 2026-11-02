@@ -364,7 +364,10 @@
           🧠 CPRecal
           <span id="cr-header-version">v3.0</span>
         </div>
-        <button id="cr-min-btn" title="Minimize">–</button>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="cr-key-btn" title="Extension Key Settings" style="background:none;border:none;color:#fff;cursor:pointer;font-size:14px;padding:2px 4px;opacity:0.85;">🔑</button>
+          <button id="cr-min-btn" title="Minimize">–</button>
+        </div>
       `;
 
       body = document.createElement("div");
@@ -379,6 +382,28 @@
       bubble.title = "Reopen CPRecal";
       bubble.textContent = "CR";
       document.body.appendChild(bubble);
+
+      const keyBtn = header.querySelector("#cr-key-btn");
+      if (keyBtn) {
+        keyBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const current = GM_getValue("cprecall_sync_token", "");
+          const promptMsg = current 
+            ? "Your CPRecal Extension Key is currently active.\n\nTo update it, paste your new key below (or leave empty to disconnect):" 
+            : "Connect your CPRecal Account:\n\n1. Open https://cprecall.vercel.app\n2. Click the green '[ 🔑 Extension Key ]' button in the top bar\n3. Paste the key below:";
+          const entered = prompt(promptMsg, current);
+          if (entered !== null) {
+            const trimmed = entered.trim();
+            if (trimmed) {
+              GM_setValue("cprecall_sync_token", trimmed);
+              alert("✓ Connected to CPRecal! Your submissions will now sync seamlessly.");
+            } else {
+              GM_setValue("cprecall_sync_token", "");
+              alert("Disconnected from CPRecal.");
+            }
+          }
+        });
+      }
 
       minimizeBtn = header.querySelector("#cr-min-btn");
       minimizeBtn.addEventListener("click", (e) => {
@@ -467,11 +492,30 @@
         .map((t) => `<span class="cr-tag">${escapeHtml(t)}</span>`)
         .join("") || `<span style="color:#9a9aad">—</span>`;
 
+      const hasKey = !!GM_getValue("cprecall_sync_token", null);
+
       body.innerHTML = `
-        <div class="cr-status-row">
-          <span class="cr-pulse"></span>
-          <span>Tracking your session…</span>
+        <div class="cr-status-row" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="cr-pulse"></span>
+            <span>Tracking session…</span>
+          </div>
+          <span id="cr-sync-badge" style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;background:${hasKey ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)'};color:${hasKey ? '#4ade80' : '#f87171'};border:1px solid ${hasKey ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)'};">
+            ${hasKey ? '● Connected' : '○ Not Linked'}
+          </span>
         </div>
+
+        <div style="margin:8px 0;padding:8px;background:#181820;border-radius:8px;border:1px solid #2e2e3a;">
+          <div style="font-size:11px;font-weight:600;color:#c7c7d6;margin-bottom:6px;display:flex;justify-content:space-between;">
+            <span>Extension Key</span>
+            <a href="${FRONTEND_URL}" target="_blank" style="color:#60a5fa;text-decoration:none;font-size:10px;">Get Key ↗</a>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <input type="password" id="cr-token-input" placeholder="${hasKey ? '••••••••••••••••' : 'Paste Key from Dashboard'}" style="flex:1;background:#242430;border:1px solid #3e3e4f;border-radius:6px;padding:4px 6px;color:#fff;font-size:11px;outline:none;" />
+            <button id="cr-token-save-btn" style="background:#22c55e;color:#000;font-weight:700;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;">Save</button>
+          </div>
+        </div>
+
         <div class="cr-divider"></div>
         <div class="cr-row">
           <span class="cr-label">Problem</span>
@@ -493,18 +537,22 @@
           const val = body.querySelector("#cr-token-input")?.value?.trim() || "";
           if (val) {
             GM_setValue("cprecall_sync_token", val);
-            const status = body.querySelector("#cr-sync-status");
-            if (status) {
-              status.textContent = "✓ Connected";
-              status.style.color = "#4ade80";
+            const badge = body.querySelector("#cr-sync-badge");
+            if (badge) {
+              badge.textContent = "● Connected";
+              badge.style.color = "#4ade80";
+              badge.style.background = "rgba(34,197,94,0.15)";
+              badge.style.borderColor = "rgba(34,197,94,0.3)";
             }
-            alert("✓ CPRecal Extension Key saved! Your submissions will now sync seamlessly.");
+            alert("✓ Extension Key Saved! Your LeetCode solving sessions will now sync directly to DynamoDB.");
           } else {
             GM_setValue("cprecall_sync_token", "");
-            const status = body.querySelector("#cr-sync-status");
-            if (status) {
-              status.textContent = "✕ Disconnected";
-              status.style.color = "#f87171";
+            const badge = body.querySelector("#cr-sync-badge");
+            if (badge) {
+              badge.textContent = "○ Not Linked";
+              badge.style.color = "#f87171";
+              badge.style.background = "rgba(239,68,68,0.15)";
+              badge.style.borderColor = "rgba(239,68,68,0.3)";
             }
           }
         });
