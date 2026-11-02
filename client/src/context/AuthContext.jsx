@@ -5,6 +5,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem("cprecall_token") || null);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
@@ -34,6 +35,10 @@ export function AuthProvider({ children }) {
     setAuthError(null);
     try {
       const res = await api.auth.login(email, password);
+      if (res.token) {
+        localStorage.setItem("cprecall_token", res.token);
+        setToken(res.token);
+      }
       setUser(res.user);
       return res.user;
     } catch (err) {
@@ -46,6 +51,10 @@ export function AuthProvider({ children }) {
     setAuthError(null);
     try {
       const res = await api.auth.register(name, email, password);
+      if (res.token) {
+        localStorage.setItem("cprecall_token", res.token);
+        setToken(res.token);
+      }
       setUser(res.user);
       return res.user;
     } catch (err) {
@@ -61,6 +70,8 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
+      localStorage.removeItem("cprecall_token");
+      setToken(null);
       setUser(null);
       setAuthError(null);
     }
@@ -70,6 +81,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    token,
     isAuthenticated: !!user,
     isLoading,
     authError,

@@ -30,6 +30,15 @@
     console.log("%c[CPRecal]", "color:#22c55e;font-weight:bold;", ...args);
   }
 
+  function getAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    const savedToken = GM_getValue("cprecall_sync_token", null);
+    if (savedToken) {
+      headers["Authorization"] = `Bearer ${savedToken}`;
+    }
+    return headers;
+  }
+
   function getTitleSlugFromUrl() {
     const match = window.location.pathname.match(/\/problems\/([^/]+)/);
     return match ? match[1] : null;
@@ -162,8 +171,8 @@
 
     const res = await fetch(`${BACKEND_URL}/api/analyze`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include", // sends the JWT cookie automatically
+      headers: getAuthHeaders(),
+      credentials: "include",
       body: JSON.stringify({ code, problemTitle, difficulty, language, titleSlug }),
     });
 
@@ -196,8 +205,8 @@
 
     const res = await fetch(`${BACKEND_URL}/api/ingestion/submission`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include", // sends JWT cookie automatically
+      headers: getAuthHeaders(),
+      credentials: "include",
       body: JSON.stringify(payload),
     });
 
@@ -477,6 +486,29 @@
           Open CPRecal Dashboard →
         </a>
       `;
+
+      const saveBtn = body.querySelector("#cr-token-save-btn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          const val = body.querySelector("#cr-token-input")?.value?.trim() || "";
+          if (val) {
+            GM_setValue("cprecall_sync_token", val);
+            const status = body.querySelector("#cr-sync-status");
+            if (status) {
+              status.textContent = "✓ Connected";
+              status.style.color = "#4ade80";
+            }
+            alert("✓ CPRecal Extension Key saved! Your submissions will now sync seamlessly.");
+          } else {
+            GM_setValue("cprecall_sync_token", "");
+            const status = body.querySelector("#cr-sync-status");
+            if (status) {
+              status.textContent = "✕ Disconnected";
+              status.style.color = "#f87171";
+            }
+          }
+        });
+      }
     }
 
     function renderSuccess(sessionData, { onAnalyze, onSubmit }) {

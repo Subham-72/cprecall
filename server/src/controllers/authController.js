@@ -59,6 +59,7 @@ export const register = async (req, res, next) => {
     res.cookie('token', token, getCookieOptions());
 
     return res.status(201).json({
+      token,
       user: {
         id: userId,
         name: user.name,
@@ -113,6 +114,7 @@ export const login = async (req, res, next) => {
     res.cookie('token', token, getCookieOptions());
 
     return res.status(200).json({
+      token,
       user: {
         id: userId,
         name: user.name,
@@ -145,6 +147,7 @@ export const getCurrentUser = async (req, res, next) => {
 
     const userId = user.id || user._id;
     return res.status(200).json({
+      token,
       user: {
         id: userId,
         name: user.name,
