@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/authRoutes.js";
@@ -16,6 +16,7 @@ const app = express();
 // Enable CORS for client origin + Tampermonkey extension (runs on leetcode.com)
 const allowedOrigins = [
   process.env.CLIENT_URL || "http://localhost:5173",
+  "https://cprecall.vercel.app",
   "https://leetcode.com",
   "https://www.leetcode.com",
 ];
@@ -115,3 +116,4 @@ app.use((err, req, res, next) => {
 });
 
 export default app;
+
