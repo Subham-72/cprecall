@@ -23,6 +23,11 @@ export function AuthProvider({ children }) {
       setAuthError(null);
       const res = await api.auth.getMe();
       if (res && res.user) {
+        // Refresh token from /me if server returned one (token rotation)
+        if (res.token) {
+          localStorage.setItem("cprecall_token", res.token);
+          setToken(res.token);
+        }
         localStorage.setItem("cprecall_user", JSON.stringify(res.user));
         setUser(res.user);
       } else {
@@ -32,13 +37,21 @@ export function AuthProvider({ children }) {
         setToken(null);
       }
     } catch (err) {
-      // If unauthorized, clear; otherwise keep cached user for offline/reloads
-      if (err.message && err.message.includes("401")) {
+      // If unauthorized (401), clear auth state
+      // Otherwise (network error, 5xx) keep cached user so refresh doesn't log user out
+      const is401 = err.message && (
+        err.message.includes("401") || 
+        err.message.toLowerCase().includes("authentication required") ||
+        err.message.toLowerCase().includes("session expired") ||
+        err.message.toLowerCase().includes("invalid authentication")
+      );
+      if (is401) {
         localStorage.removeItem("cprecall_user");
         localStorage.removeItem("cprecall_token");
         setUser(null);
         setToken(null);
       }
+      // For network errors / 5xx, silently keep cached state
     } finally {
       setIsLoading(false);
     }

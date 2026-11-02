@@ -146,8 +146,10 @@ export const getCurrentUser = async (req, res, next) => {
     }
 
     const userId = user.id || user._id;
+    // Re-sign a fresh token so /me can also refresh the client's Bearer token
+    const freshToken = signToken(userId.toString());
     return res.status(200).json({
-      token,
+      token: freshToken,
       user: {
         id: userId,
         name: user.name,
