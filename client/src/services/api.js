@@ -54,6 +54,9 @@ async function request(endpoint, options = {}) {
         credentials: "include", // Automatically send and receive HTTP-only cookies
         headers: {
           "Content-Type": "application/json",
+          ...(localStorage.getItem("cprecall_token")
+            ? { Authorization: `Bearer ${localStorage.getItem("cprecall_token")}` }
+            : {}),
           ...options.headers,
         },
         ...options,
