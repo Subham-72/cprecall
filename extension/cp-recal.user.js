@@ -1,4 +1,4 @@
-﻿// ==UserScript==
+// ==UserScript==
 // @name         CPRecal - LeetCode Submission Tracker
 // @namespace    CPRecal
 // @version      3.0.0
@@ -15,17 +15,17 @@
 (function () {
   "use strict";
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // CONFIG â€” Update BACKEND_URL to your deployed backend when ready
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
+  // CONFIG — Update BACKEND_URL to your deployed backend when ready
+  // ─────────────────────────────────────────────────────────────────────────────
   const BACKEND_URL = "https://cprecall-api.onrender.com";
   const GRAPHQL_ENDPOINT = "https://leetcode.com/graphql/";
   const WIDGET_POS_KEY = "CPRecal_widget_pos";
   const FRONTEND_URL = "https://cprecall.vercel.app";
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // HELPERS
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   function log(...args) {
     console.log("%c[CPRecal]", "color:#22c55e;font-weight:bold;", ...args);
   }
@@ -73,13 +73,13 @@
 
   function escapeHtml(str) {
     const div = document.createElement("div");
-    div.textContent = String(str ?? "â€”");
+    div.textContent = String(str ?? "—");
     return div.innerHTML;
   }
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // GRAPHQL QUERIES
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   const SUBMISSION_LIST_QUERY = `
     query submissionList($offset: Int!, $limit: Int!, $lastKey: String, $questionSlug: String!) {
       questionSubmissionList(
@@ -149,13 +149,13 @@
     };
   }
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // BACKEND API CALLS
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
 
   /**
    * Call the backend to analyze code complexity using Gemini LLM.
-   * The API key stays server-side â€” never exposed in this script.
+   * The API key stays server-side — never exposed in this script.
    */
   async function analyzeCodeWithBackend({ code, problemTitle, difficulty, language, titleSlug }) {
     log("Requesting LLM analysis from backend...");
@@ -178,7 +178,7 @@
   }
 
   /**
-   * Calculate solution efficiency score (0â€“100) from complexity comparison.
+   * Calculate solution efficiency score (0–100) from complexity comparison.
    * Mirrors the formula in the backend's scoring.js for display purposes.
    */
   function calcEfficiencyScore(actualTC, optimalTC, actualSC, optimalSC) {
@@ -217,9 +217,9 @@
     return result;
   }
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // WIDGET UI
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   const Widget = (function () {
     let root, header, body, minimizeBtn, bubble;
     let collapsed = false;
@@ -352,10 +352,10 @@
       header.id = "cr-header";
       header.innerHTML = `
         <div id="cr-header-left">
-          ðŸ§  CPRecal
+          🧠 CPRecal
           <span id="cr-header-version">v3.0</span>
         </div>
-        <button id="cr-min-btn" title="Minimize">â€“</button>
+        <button id="cr-min-btn" title="Minimize">–</button>
       `;
 
       body = document.createElement("div");
@@ -456,12 +456,12 @@
     function renderWaiting(problem) {
       const tagsHtml = (problem?.tags ?? [])
         .map((t) => `<span class="cr-tag">${escapeHtml(t)}</span>`)
-        .join("") || `<span style="color:#9a9aad">â€”</span>`;
+        .join("") || `<span style="color:#9a9aad">—</span>`;
 
       body.innerHTML = `
         <div class="cr-status-row">
           <span class="cr-pulse"></span>
-          <span>Tracking your sessionâ€¦</span>
+          <span>Tracking your session…</span>
         </div>
         <div class="cr-divider"></div>
         <div class="cr-row">
@@ -474,7 +474,7 @@
         </div>
         <div style="margin-top:6px;">${tagsHtml}</div>
         <a id="cr-site-link" href="${FRONTEND_URL}" target="_blank" rel="noopener">
-          Open CPRecal Dashboard â†’
+          Open CPRecal Dashboard →
         </a>
       `;
     }
@@ -483,15 +483,15 @@
       const { problem, solvingSession, submissions, acceptedDetails } = sessionData;
       const tagsHtml = (problem?.tags ?? [])
         .map((t) => `<span class="cr-tag">${escapeHtml(t)}</span>`)
-        .join("") || `<span style="color:#9a9aad">â€”</span>`;
+        .join("") || `<span style="color:#9a9aad">—</span>`;
 
-      const runtime = acceptedDetails?.runtime ?? "â€”";
+      const runtime = acceptedDetails?.runtime ?? "—";
       const memKB = acceptedDetails?.memory
         ? Math.round(acceptedDetails.memory / 1000) + " KB"
-        : "â€”";
+        : "—";
 
       body.innerHTML = `
-        <div class="cr-success-banner">âœ… Solved!</div>
+        <div class="cr-success-banner">✅ Solved!</div>
         <div class="cr-row">
           <span class="cr-label">Problem</span>
           <span class="cr-value">${escapeHtml(problem?.title)}</span>
@@ -522,16 +522,16 @@
         <div class="cr-analysis-box" id="cr-analysis-box">
           <div class="cr-analysis-loading">
             <span class="cr-pulse"></span>
-            Analyzing with Gemini AIâ€¦
+            Analyzing with Gemini AI…
           </div>
         </div>
         <div class="cr-field">
           <label for="cr-input-hints">Hints Used</label>
           <input type="number" id="cr-input-hints" min="0" step="1" placeholder="e.g. 0" value="0"/>
         </div>
-        <button id="cr-submit-btn" disabled>Analyzingâ€¦</button>
+        <button id="cr-submit-btn" disabled>Analyzing…</button>
         <a id="cr-site-link" href="${FRONTEND_URL}" target="_blank" rel="noopener">
-          Open CPRecal Dashboard â†’
+          Open CPRecal Dashboard →
         </a>
       `;
 
@@ -558,7 +558,7 @@
             if (ra.problemUnderstanding) {
               richHtml += `
                 <div class="cr-rich-card">
-                  <span class="cr-rich-title" style="color:#60a5fa;">ðŸ“‹ Requirements & Constraints</span>
+                  <span class="cr-rich-title" style="color:#60a5fa;">📋 Requirements & Constraints</span>
                   <div class="cr-rich-text">${escapeHtml(ra.problemUnderstanding)}</div>
                 </div>
               `;
@@ -566,7 +566,7 @@
             if (ra.yourApproach || ra.correctness) {
               richHtml += `
                 <div class="cr-rich-card">
-                  <span class="cr-rich-title" style="color:#4ade80;">ðŸ’¡ Your Approach & Correctness</span>
+                  <span class="cr-rich-title" style="color:#4ade80;">💡 Your Approach & Correctness</span>
                   <div class="cr-rich-text">
                     ${ra.yourApproach ? `<div>${escapeHtml(ra.yourApproach)}</div>` : ""}
                     ${ra.correctness ? `<div style="margin-top:4px;color:#a7f3d0;"><strong>Correctness:</strong> ${escapeHtml(ra.correctness)}</div>` : ""}
@@ -577,7 +577,7 @@
             if (ra.optimalApproach || ra.comparison) {
               richHtml += `
                 <div class="cr-rich-card">
-                  <span class="cr-rich-title" style="color:#facc15;">ðŸŽ¯ Optimal Strategy & Comparison</span>
+                  <span class="cr-rich-title" style="color:#facc15;">🎯 Optimal Strategy & Comparison</span>
                   <div class="cr-rich-text">
                     ${ra.optimalApproach ? `<div>${escapeHtml(ra.optimalApproach)}</div>` : ""}
                     ${ra.comparison ? `<div style="margin-top:4px;"><strong>Comparison:</strong> ${escapeHtml(ra.comparison)}</div>` : ""}
@@ -588,7 +588,7 @@
             if (ra.improvementSuggestions) {
               richHtml += `
                 <div class="cr-rich-card" style="border-color:#1e3a8a;background:#0f172a;">
-                  <span class="cr-rich-title" style="color:#93c5fd;">âœ¨ Improvement Suggestions</span>
+                  <span class="cr-rich-title" style="color:#93c5fd;">✨ Improvement Suggestions</span>
                   <div class="cr-rich-text" style="color:#bfdbfe;">${escapeHtml(ra.improvementSuggestions)}</div>
                 </div>
               `;
@@ -621,7 +621,7 @@
           log("Analysis failed:", err.message);
           const box = body.querySelector("#cr-analysis-box");
           box.innerHTML = `<div class="cr-explanation" style="color:#f87171;">
-            âš ï¸ Analysis failed: ${escapeHtml(err.message)}<br>
+            ⚠️ Analysis failed: ${escapeHtml(err.message)}<br>
             <span style="color:#9a9aad">You can still submit without analysis.</span>
           </div>`;
           submitBtn.disabled = false;
@@ -632,7 +632,7 @@
       submitBtn.addEventListener("click", () => {
         const hintsUsed = Number(body.querySelector("#cr-input-hints")?.value ?? 0);
         submitBtn.disabled = true;
-        submitBtn.textContent = "Submittingâ€¦";
+        submitBtn.textContent = "Submitting…";
         onSubmit({ hintsUsed, analysis })
           .then((result) => renderSubmitted(result))
           .catch((err) => {
@@ -640,7 +640,7 @@
             submitBtn.textContent = "Retry Submit";
             const errDiv = body.querySelector(".cr-error-msg") || document.createElement("div");
             errDiv.className = "cr-error-msg";
-            errDiv.textContent = `âš ï¸ ${err.message}`;
+            errDiv.textContent = `⚠️ ${err.message}`;
             submitBtn.insertAdjacentElement("afterend", errDiv);
           });
       });
@@ -654,7 +654,7 @@
 
       body.innerHTML = `
         <div class="cr-submitted-msg">
-          <div class="cr-big">ðŸŽ‰</div>
+          <div class="cr-big">🎉</div>
           <div class="cr-title">Submitted to CPRecal!</div>
           ${mastery !== null ? `
             <div class="cr-mastery-ring">
@@ -665,7 +665,7 @@
           ${nextReview ? `<div class="cr-sub">Next review: ${nextReview}</div>` : ""}
         </div>
         <a id="cr-site-link" href="${FRONTEND_URL}" target="_blank" rel="noopener">
-          View on CPRecal Dashboard â†’
+          View on CPRecal Dashboard →
         </a>
       `;
     }
@@ -678,9 +678,9 @@
     return { init, renderWaiting, renderSuccess, setCollapsed };
   })();
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // SESSION STATE
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   let currentTitleSlug = null;
   let sessionStartTime = null;
   let problem = null;
@@ -691,9 +691,9 @@
   // Track the latest submission ID seen at page load so we ignore old submissions
   let lastSeenTopId = null;
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // MAIN TRACKING LOGIC
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   async function startSession() {
     const titleSlug = getTitleSlugFromUrl();
     if (!titleSlug || titleSlug === currentTitleSlug) return;
@@ -861,15 +861,15 @@
     });
   }
 
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   // INIT & SPA NAVIGATION DETECTION
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────────────────────────────────────
   Widget.init();
 
   // Initial page load
   startSession();
 
-  // LeetCode is a SPA â€” watch for URL changes
+  // LeetCode is a SPA — watch for URL changes
   let lastUrl = location.href;
   new MutationObserver(() => {
     if (location.href !== lastUrl) {
@@ -882,6 +882,5 @@
     }
   }).observe(document.body, { childList: true, subtree: true });
 
-  log("CPRecal extension v3.0 initialized âœ“");
+  log("CPRecal extension v3.0 initialized ✓");
 })();
-
