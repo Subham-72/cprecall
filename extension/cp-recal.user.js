@@ -1,11 +1,13 @@
 // ==UserScript==
 // @name         CPRecal - LeetCode Submission Tracker
 // @namespace    CPRecal
-// @version      3.0.0
+// @version      3.1.0
 // @description  Tracks LeetCode solving sessions and submits data to CPRecal backend for mastery scoring and spaced repetition.
 // @match        https://leetcode.com/problems/*
+// @match        https://www.leetcode.com/problems/*
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_xmlhttpRequest
 // @connect      localhost
 // @connect      cprecall-api.onrender.com
 // @connect      cprecall.vercel.app
@@ -163,25 +165,73 @@
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
+   * Universal cross-origin network requester for Tampermonkey.
+   * Uses GM_xmlhttpRequest if available to completely bypass web page CSP and cookie restrictions.
+   * Seamlessly falls back to fetch() if running in standard browser context.
+   */
+  function backendRequest(url, { method = "GET", headers = {}, body = null } = {}) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest === "function") {
+        GM_xmlhttpRequest({
+          method,
+          url,
+          headers,
+          data: body,
+          onload: (res) => {
+            let data = {};
+            try { data = JSON.parse(res.responseText); } catch (_) {}
+            if (res.status >= 200 && res.status < 300) {
+              resolve(data);
+            } else {
+              const msg = data.message || `Request failed with status ${res.status}`;
+              const err = new Error(msg);
+              err.status = res.status;
+              reject(err);
+            }
+          },
+          onerror: () => reject(new Error("Network connection error to CPRecal backend. Please verify your internet connection.")),
+          ontimeout: () => reject(new Error("Request to CPRecal backend timed out.")),
+        });
+      } else {
+        fetch(url, {
+          method,
+          headers,
+          credentials: "include",
+          body,
+        })
+          .then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              const err = new Error(data.message || `Request failed with status ${res.status}`);
+              err.status = res.status;
+              throw err;
+            }
+            return data;
+          })
+          .then(resolve)
+          .catch(reject);
+      }
+    });
+  }
+
+  /**
    * Call the backend to analyze code complexity using Gemini LLM.
    * The API key stays server-side — never exposed in this script.
    */
   async function analyzeCodeWithBackend({ code, problemTitle, difficulty, language, titleSlug }) {
     log("Requesting LLM analysis from backend...");
 
-    const res = await fetch(`${BACKEND_URL}/api/analyze`, {
+    const savedToken = GM_getValue("cprecall_sync_token", null);
+    if (!savedToken) {
+      throw new Error("No Extension Key saved. Click the 🔑 button above or paste your key in the dashboard to connect.");
+    }
+
+    const analysis = await backendRequest(`${BACKEND_URL}/api/analyze`, {
       method: "POST",
       headers: getAuthHeaders(),
-      credentials: "include",
       body: JSON.stringify({ code, problemTitle, difficulty, language, titleSlug }),
     });
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Analysis failed: ${res.status}`);
-    }
-
-    const analysis = await res.json();
     log("Analysis received:", analysis);
     return analysis;
   }
@@ -203,27 +253,26 @@
   async function submitToBackend(payload) {
     log("Submitting solving data to CPRecal backend...", payload);
 
-    const res = await fetch(`${BACKEND_URL}/api/ingestion/submission`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      credentials: "include",
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-
-      // Handle not-logged-in gracefully
-      if (res.status === 401) {
-        throw new Error("Not logged into CPRecal. Please login at the dashboard first.");
-      }
-
-      throw new Error(err.message || `Submission failed: ${res.status}`);
+    const savedToken = GM_getValue("cprecall_sync_token", null);
+    if (!savedToken) {
+      throw new Error("Missing Extension Key. Please click [ 🔑 Extension Key ] on your CPRecal Dashboard, copy your key, and paste it here.");
     }
 
-    const result = await res.json();
-    log("Submission result:", result);
-    return result;
+    try {
+      const result = await backendRequest(`${BACKEND_URL}/api/ingestion/submission`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+
+      log("Submission result:", result);
+      return result;
+    } catch (err) {
+      if (err.status === 401) {
+        throw new Error("Invalid or expired Extension Key. Please copy a fresh key from the CPRecal Dashboard.");
+      }
+      throw err;
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
