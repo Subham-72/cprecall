@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: cprecall-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DB_BACKEND
+        value: dynamodb
+      - key: DUAL_WRITE
+        value: false
+      - key: DYNAMODB_MODE
+        value: cloud
+      - key: AWS_REGION
+        value: ap-southeast-2
+      # ── Set the following secret values in the Render Dashboard ──
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+
