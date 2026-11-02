@@ -4,7 +4,14 @@ import api from '../services/api';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem("cprecall_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [token, setToken] = useState(() => localStorage.getItem("cprecall_token") || null);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
@@ -16,12 +23,22 @@ export function AuthProvider({ children }) {
       setAuthError(null);
       const res = await api.auth.getMe();
       if (res && res.user) {
+        localStorage.setItem("cprecall_user", JSON.stringify(res.user));
         setUser(res.user);
       } else {
+        localStorage.removeItem("cprecall_user");
+        localStorage.removeItem("cprecall_token");
         setUser(null);
+        setToken(null);
       }
-    } catch {
-      setUser(null);
+    } catch (err) {
+      // If unauthorized, clear; otherwise keep cached user for offline/reloads
+      if (err.message && err.message.includes("401")) {
+        localStorage.removeItem("cprecall_user");
+        localStorage.removeItem("cprecall_token");
+        setUser(null);
+        setToken(null);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -39,6 +56,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem("cprecall_token", res.token);
         setToken(res.token);
       }
+      localStorage.setItem("cprecall_user", JSON.stringify(res.user));
       setUser(res.user);
       return res.user;
     } catch (err) {
@@ -55,6 +73,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem("cprecall_token", res.token);
         setToken(res.token);
       }
+      localStorage.setItem("cprecall_user", JSON.stringify(res.user));
       setUser(res.user);
       return res.user;
     } catch (err) {
@@ -71,6 +90,7 @@ export function AuthProvider({ children }) {
       console.error('Logout error:', err);
     } finally {
       localStorage.removeItem("cprecall_token");
+      localStorage.removeItem("cprecall_user");
       setToken(null);
       setUser(null);
       setAuthError(null);
