@@ -24,11 +24,11 @@
   // ── Deployment URLs ──
   // For local dev:    http://localhost:5000 / http://localhost:5173
   // For Render:       https://cprecall-api.onrender.com / https://cprecall.vercel.app
-  // For EC2:          http://<EC2_IP> or https://yourdomain.com (update before deploying)
-  const BACKEND_URL = "https://cprecall-api.onrender.com";
+  // For AWS EC2:      http://3.106.181.110
+  const BACKEND_URL = "http://3.106.181.110";
   const GRAPHQL_ENDPOINT = "https://leetcode.com/graphql/";
   const WIDGET_POS_KEY = "CPRecal_widget_pos";
-  const FRONTEND_URL = "https://cprecall.vercel.app";
+  const FRONTEND_URL = "http://3.106.181.110";
 
   // ─────────────────────────────────────────────────────────────────────────────
   // HELPERS
@@ -184,7 +184,7 @@
           data: body,
           onload: (res) => {
             let data = {};
-            try { data = JSON.parse(res.responseText); } catch (_) {}
+            try { data = JSON.parse(res.responseText); } catch (_) { }
             if (res.status >= 200 && res.status < 300) {
               resolve(data);
             } else {
@@ -442,8 +442,8 @@
         keyBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           const current = GM_getValue("cprecall_sync_token", "");
-          const promptMsg = current 
-            ? "Your CPRecal Extension Key is currently active.\n\nTo update it, paste your new key below (or leave empty to disconnect):" 
+          const promptMsg = current
+            ? "Your CPRecal Extension Key is currently active.\n\nTo update it, paste your new key below (or leave empty to disconnect):"
             : "Connect your CPRecal Account:\n\n1. Open https://cprecall.vercel.app\n2. Click the green '[ 🔑 Extension Key ]' button in the top bar\n3. Paste the key below:";
           const entered = prompt(promptMsg, current);
           if (entered !== null) {
@@ -526,7 +526,7 @@
         const raw = JSON.stringify({ left: x, top: y });
         if (typeof GM_setValue === "function") GM_setValue(WIDGET_POS_KEY, raw);
         else localStorage.setItem(WIDGET_POS_KEY, raw);
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function restorePosition() {
@@ -538,7 +538,7 @@
         const pos = JSON.parse(raw);
         root.style.cssText += `left:${pos.left}px;top:${pos.top}px;right:auto;`;
         bubble.style.cssText += `left:${pos.left}px;top:${pos.top}px;right:auto;`;
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function renderWaiting(problem) {
@@ -821,7 +821,7 @@
   let acceptedDetected = false;
   let pollInterval = null;
   let submissionHistory = [];
-  
+
   // Track the latest submission ID seen at page load so we ignore old submissions
   let lastSeenTopId = null;
 
