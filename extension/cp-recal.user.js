@@ -11,6 +11,7 @@
 // @connect      localhost
 // @connect      cprecall-api.onrender.com
 // @connect      cprecall.vercel.app
+// @connect      *
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -20,6 +21,10 @@
   // ─────────────────────────────────────────────────────────────────────────────
   // CONFIG — Update BACKEND_URL to your deployed backend when ready
   // ─────────────────────────────────────────────────────────────────────────────
+  // ── Deployment URLs ──
+  // For local dev:    http://localhost:5000 / http://localhost:5173
+  // For Render:       https://cprecall-api.onrender.com / https://cprecall.vercel.app
+  // For EC2:          http://<EC2_IP> or https://yourdomain.com (update before deploying)
   const BACKEND_URL = "https://cprecall-api.onrender.com";
   const GRAPHQL_ENDPOINT = "https://leetcode.com/graphql/";
   const WIDGET_POS_KEY = "CPRecal_widget_pos";

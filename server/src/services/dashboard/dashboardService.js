@@ -39,7 +39,7 @@ export async function getDashboardData(userId) {
 
     // Unique active solved count from active mastery records
     const uniqueSolvedCount = (solvedRecords || []).length;
-    const totalProblems = stats.demoLibrarySize || Number(totalProblemsCount) || 0;
+    const totalProblems = Number(totalProblemsCount) || 0;
     const isLibraryCompleted = uniqueSolvedCount === totalProblems && totalProblems > 0;
     const currentCycle = stats.resetVersion || 0;
     const completionPromptDismissed = dismissal?.completionCycle === currentCycle;

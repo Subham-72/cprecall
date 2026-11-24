@@ -220,7 +220,7 @@ export const problemMasteryRepo = {
       resetVersion: stats.resetVersion || 0,
       resetStatus: stats.resetStatus || "IDLE",
       lastResetAt: stats.lastResetAt,
-      demoLibrarySize: stats.demoLibrarySize || null,
+      // demoLibrarySize removed — QA-only override, not needed in production
     };
   },
 
