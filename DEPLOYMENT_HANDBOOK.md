@@ -3,6 +3,7 @@
 > **System:** CPRecall (Competitive Programming Spaced Repetition & Mastery Engine)  
 > **Deployed Domain:** http://cprecall.duckdns.org (IP: 3.106.181.110)  
 > **Environment:** Production (AWS EC2 + AWS DynamoDB Cloud + DuckDNS)  
+> **Project Layout:** All deployable code lives under `code/` (`code/server/`, `code/client/`, `code/extension/`)  
 > **Date:** November 2026
 
 ---
@@ -134,10 +135,10 @@ sudo systemctl restart nginx
 cd ~/CPrecall && git pull origin main
 
 # 2. If backend changed:
-cd ~/CPrecall/server && npm install --production && pm2 restart cprecall-backend
+cd ~/CPrecall/code/server && npm install --production && pm2 restart cprecall-backend
 
 # 3. If frontend changed:
-cd ~/CPrecall/client && npm install && npm run build
+cd ~/CPrecall/code/client && npm install && npm run build
 ```
 
 ---
