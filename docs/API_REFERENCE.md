@@ -2,6 +2,7 @@
 
 **Base URL (Production):** `http://cprecall.duckdns.org/api`  
 **Base URL (Local Dev):** `http://localhost:5000/api`  
+**OpenAPI 3.0.3 Spec:** [docs/api/openapi.json](api/openapi.json)  
 **Content-Type:** `application/json`
 
 ---

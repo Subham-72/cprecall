@@ -20,6 +20,7 @@ This documentation follows the **Docs-as-Code** standard and is organized by aud
 | **[Software Requirements Specification (SRS)](SRS.md)** | Evaluators, Product Owners, Engineers | Formal functional (`FR-01`–`FR-10`) and non-functional requirements, user personas, and system boundaries |
 | **[System Architecture & Design (ADD)](ARCHITECTURE.md)** | Engineers, Architects, Reviewers | C4 diagrams, DynamoDB 5-table + 8-GSI data model, Mastery/FSRS math, and Reset state machine |
 | **[REST API Reference](API_REFERENCE.md)** | Frontend, Extension & Backend Devs | Complete endpoint specifications, auth headers, request/response schemas, and error codes |
+| **[OpenAPI 3.0 JSON Spec](api/openapi.json)** | Evaluators, Swagger/Postman, QA | Machine-readable OpenAPI 3.0.3 schema configured for `http://cprecall.duckdns.org/api` |
 | **[Testing & QA Verification Matrix](TESTING_AND_QA.md)** | QA, Evaluators, Engineers | Test pyramid, automated suites (Vitest, DynamoDB Local, AWS Cloud), and verification results |
 | **[Production Operations Runbook](RUNBOOK.md)** | DevOps, Maintainers | Step-by-step incident response, health checks, log inspection, and recovery procedures |
 | **[Architecture Decision Records (ADRs)](adr/)** | Architects, Future Maintainers | Immutable records explaining *why* key database, auth, concurrency, and cloud decisions were made |

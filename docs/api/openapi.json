@@ -1,0 +1,589 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CPRecall REST API",
+    "version": "3.1.0",
+    "description": "Competitive Programming Spaced Repetition & Mastery Engine API. Tracks LeetCode solving sessions via Tampermonkey, evaluates code complexity and pedagogy with Google Gemini AI, computes 5-component mastery scores, schedules FSRS spaced-repetition reviews, and persists user/catalog data in AWS DynamoDB Cloud (ap-southeast-2)."
+  },
+  "servers": [
+    {
+      "url": "http://cprecall.duckdns.org/api",
+      "description": "Production Server (AWS EC2 + DuckDNS)"
+    },
+    {
+      "url": "http://3.106.181.110/api",
+      "description": "Production Server (Direct EC2 Public IP)"
+    },
+    {
+      "url": "http://localhost:5000/api",
+      "description": "Local Development Server"
+    }
+  ],
+  "tags": [
+    { "name": "Health", "description": "Service liveness checks" },
+    { "name": "Auth", "description": "User registration, login, session refresh, and logout" },
+    { "name": "Dashboard", "description": "User KPIs, due reviews, and pattern summaries" },
+    { "name": "Problems", "description": "Paginated 4,027+ LeetCode problem library and per-user problem state" },
+    { "name": "Patterns", "description": "DSA pattern mastery rankings and recall status" },
+    { "name": "Reviews", "description": "FSRS spaced-repetition due queue and review submissions" },
+    { "name": "Recommendations", "description": "Fresh unsolved problem recommendations targeting weak patterns" },
+    { "name": "Analysis", "description": "Context-aware Gemini AI code complexity and pedagogical analysis" },
+    { "name": "Ingestion", "description": "Tampermonkey extension solving-session ingestion pipeline" },
+    { "name": "Progress", "description": "Library completion dismissal and concurrency-safe progress reset" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT Extension Key or session token passed via Authorization: Bearer <token>"
+      },
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "token",
+        "description": "HTTP-only JWT cookie set on /auth/register and /auth/login"
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Authentication required" },
+          "code": { "type": "string", "example": "RESET_IN_PROGRESS" }
+        },
+        "required": ["message"]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "example": "66c1a2b3c4d5e6f7a8b9c0d1" },
+          "name": { "type": "string", "example": "Subham Kumar" },
+          "email": { "type": "string", "format": "email", "example": "user@example.com" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuthRegisterRequest": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "example": "Subham Kumar" },
+          "email": { "type": "string", "format": "email", "example": "user@example.com" },
+          "password": { "type": "string", "minLength": 6, "example": "password123" }
+        }
+      },
+      "AuthLoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "user@example.com" },
+          "password": { "type": "string", "example": "password123" }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "Signed 7-day JWT" },
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
+      "ProblemSummary": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "problemId": { "type": "string" },
+          "leetcodeId": { "type": "integer", "example": 1 },
+          "title": { "type": "string", "example": "Two Sum" },
+          "titleSlug": { "type": "string", "example": "two-sum" },
+          "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+          "patterns": { "type": "array", "items": { "type": "string" } },
+          "mastery": { "type": "number", "nullable": true, "example": 92 },
+          "solved": { "type": "boolean" },
+          "reviewDue": { "type": "boolean" },
+          "nextReviewDate": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "AnalyzeRequest": {
+        "type": "object",
+        "required": ["code", "problemTitle"],
+        "properties": {
+          "code": { "type": "string", "example": "class Solution:\n    def twoSum(self, nums, target):\n        ..." },
+          "problemTitle": { "type": "string", "example": "Two Sum" },
+          "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"], "default": "Medium" },
+          "language": { "type": "string", "example": "python3" },
+          "titleSlug": { "type": "string", "example": "two-sum" }
+        }
+      },
+      "AnalyzeResponse": {
+        "type": "object",
+        "properties": {
+          "actualTimeComplexity": { "type": "string", "example": "O(n)" },
+          "actualSpaceComplexity": { "type": "string", "example": "O(n)" },
+          "optimalTimeComplexity": { "type": "string", "example": "O(n)" },
+          "optimalSpaceComplexity": { "type": "string", "example": "O(n)" },
+          "explanation": { "type": "string" },
+          "richAnalysis": {
+            "type": "object",
+            "properties": {
+              "problemUnderstanding": { "type": "string" },
+              "yourApproach": { "type": "string" },
+              "correctness": { "type": "string" },
+              "optimalApproach": { "type": "string" },
+              "comparison": { "type": "string" },
+              "efficiencyAssessment": { "type": "string" },
+              "improvementSuggestions": { "type": "string" }
+            }
+          }
+        }
+      },
+      "SubmissionAttempt": {
+        "type": "object",
+        "properties": {
+          "submissionId": { "type": "string", "example": "123456789" },
+          "status": { "type": "string", "example": "Accepted" },
+          "runtime": { "type": "integer", "nullable": true, "example": 45 },
+          "memory": { "type": "number", "nullable": true, "example": 17.4 },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "language": { "type": "string", "example": "python3" }
+        }
+      },
+      "IngestionSubmissionRequest": {
+        "type": "object",
+        "required": [
+          "problemId",
+          "title",
+          "titleSlug",
+          "difficulty",
+          "patterns",
+          "sessionStart",
+          "sessionEnd",
+          "submissionHistory",
+          "acceptedSubmissionId",
+          "acceptedCode",
+          "language",
+          "analysisResult"
+        ],
+        "properties": {
+          "problemId": { "type": "integer", "example": 1 },
+          "title": { "type": "string", "example": "Two Sum" },
+          "titleSlug": { "type": "string", "example": "two-sum" },
+          "difficulty": { "type": "string", "enum": ["Easy", "Medium", "Hard"] },
+          "patterns": { "type": "array", "items": { "type": "string" }, "example": ["Array", "Hash Table"] },
+          "sessionStart": { "type": "string", "format": "date-time" },
+          "sessionEnd": { "type": "string", "format": "date-time" },
+          "submissionHistory": { "type": "array", "items": { "$ref": "#/components/schemas/SubmissionAttempt" } },
+          "acceptedSubmissionId": { "type": "string", "example": "123456789" },
+          "acceptedCode": { "type": "string" },
+          "language": { "type": "string", "example": "python3" },
+          "hintsUsed": { "type": "integer", "default": 0, "example": 0 },
+          "analysisResult": { "$ref": "#/components/schemas/AnalyzeResponse" }
+        }
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "required": ["problemId", "status"],
+        "properties": {
+          "problemId": { "type": "string", "example": "66c1a2b3c4d5e6f7a8b9c0d2" },
+          "status": { "type": "string", "enum": ["completed", "skipped", "failed"] },
+          "satisfiedByProblemId": { "type": "string", "nullable": true }
+        }
+      },
+      "ResetProgressResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string" },
+          "resetAt": { "type": "string", "format": "date-time" },
+          "resetVersion": { "type": "integer", "example": 1 },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "totalSolved": { "type": "integer", "example": 0 },
+              "patternsCovered": { "type": "integer", "example": 0 },
+              "reviewDue": { "type": "integer", "example": 0 },
+              "averageMastery": { "type": "number", "example": 0 }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "API health check",
+        "description": "Public liveness probe returning service status and UTC timestamp.",
+        "responses": {
+          "200": {
+            "description": "API is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" },
+                    "timestamp": { "type": "string", "format": "date-time" },
+                    "service": { "type": "string", "example": "CPRecal API" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register a new user account",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthRegisterRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User registered; JWT returned and HTTP-only cookie set",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing fields or password shorter than 6 characters",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          },
+          "409": {
+            "description": "An account with this email already exists (atomic DynamoDB reservation check)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Log in with email and password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthLoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful; JWT returned and HTTP-only cookie set",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "400": { "description": "Missing email or password" },
+          "401": { "description": "Invalid email or password" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Get currently authenticated user and refresh JWT",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Authenticated user profile with refreshed JWT",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthResponse" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required or token expired" },
+          "404": { "description": "User not found" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Log out user and clear JWT cookie",
+        "responses": {
+          "200": {
+            "description": "Logged out successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string", "example": "Logged out successfully." } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Get complete dashboard data (stats, due reviews, weak/strong patterns)",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Dashboard payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stats": { "type": "object" },
+                    "todaysRevision": { "type": "array", "items": { "type": "object" } },
+                    "weakPatterns": { "type": "array", "items": { "type": "object" } },
+                    "strongPatterns": { "type": "array", "items": { "type": "object" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/dashboard/stats": {
+      "get": {
+        "tags": ["Dashboard"],
+        "summary": "Get lightweight dashboard KPI statistics",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": { "description": "User KPI statistics object" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/problems": {
+      "get": {
+        "tags": ["Problems"],
+        "summary": "Get paginated problem library merged with user mastery and FSRS state",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "parameters": [
+          { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["Easy", "Medium", "Hard"] } },
+          { "name": "pattern", "in": "query", "schema": { "type": "string" }, "example": "Array" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["solved", "unsolved", "recall", "scheduled"] } },
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated problems list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "problems": { "type": "array", "items": { "$ref": "#/components/schemas/ProblemSummary" } },
+                    "total": { "type": "integer", "example": 4027 },
+                    "limit": { "type": "integer", "example": 20 },
+                    "offset": { "type": "integer", "example": 0 }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/problems/{id}": {
+      "get": {
+        "tags": ["Problems"],
+        "summary": "Get single problem details, mastery breakdown, accepted solution, and FSRS state",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Problem details and user state" },
+          "401": { "description": "Unauthorized" },
+          "404": { "description": "Problem not found" }
+        }
+      }
+    },
+    "/patterns": {
+      "get": {
+        "tags": ["Patterns"],
+        "summary": "Get all DSA patterns with cumulative mastery, recall status, and weak/strong lists",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": { "description": "Patterns mastery summary" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/patterns/{patternName}": {
+      "get": {
+        "tags": ["Patterns"],
+        "summary": "Get mastery and problems for a specific DSA pattern",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "parameters": [
+          { "name": "patternName", "in": "path", "required": true, "schema": { "type": "string" }, "example": "Dynamic Programming" }
+        ],
+        "responses": {
+          "200": { "description": "Pattern details and associated problems" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/reviews": {
+      "post": {
+        "tags": ["Reviews"],
+        "summary": "Submit an FSRS review outcome for a problem",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ReviewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Review recorded and FSRS interval updated" },
+          "400": { "description": "Invalid problemId or status" },
+          "401": { "description": "Unauthorized" },
+          "404": { "description": "Problem mastery or FSRS state not found" },
+          "409": { "description": "Account progress reset in progress (RESET_IN_PROGRESS)" }
+        }
+      }
+    },
+    "/reviews/due": {
+      "get": {
+        "tags": ["Reviews"],
+        "summary": "Get all FSRS reviews due today or overdue",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": { "description": "List of due reviews" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/recommendations": {
+      "get": {
+        "tags": ["Recommendations"],
+        "summary": "Get fresh, unsolved problem recommendations targeting weakest patterns",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Targeted practice recommendations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recommendations": { "type": "array", "items": { "type": "object" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/analyze": {
+      "post": {
+        "tags": ["Analysis"],
+        "summary": "Analyze accepted solution complexity and pedagogy using Google Gemini AI",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AnalyzeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured complexity and 7-part pedagogical analysis",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AnalyzeResponse" }
+              }
+            }
+          },
+          "400": { "description": "Missing required fields (code, problemTitle)" },
+          "401": { "description": "Unauthorized" },
+          "503": { "description": "GEMINI_API_KEY not configured" }
+        }
+      }
+    },
+    "/ingestion/health": {
+      "get": {
+        "tags": ["Ingestion"],
+        "summary": "Ingestion endpoint health check",
+        "responses": {
+          "200": { "description": "Ingestion service is running" }
+        }
+      }
+    },
+    "/ingestion/submission": {
+      "post": {
+        "tags": ["Ingestion"],
+        "summary": "Ingest a completed LeetCode solving session from Tampermonkey extension",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/IngestionSubmissionRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Submission processed; mastery, pattern scores, and FSRS state updated" },
+          "400": { "description": "Missing required payload field" },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Account progress reset in progress (RESET_IN_PROGRESS)" }
+        }
+      }
+    },
+    "/progress/reset": {
+      "post": {
+        "tags": ["Progress"],
+        "summary": "Atomically reset all active mastery, FSRS, and pattern progress while preserving history",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Progress reset verified and finalized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ResetProgressResponse" }
+              }
+            }
+          },
+          "401": { "description": "Unauthorized" },
+          "409": { "description": "Another reset is already in progress" }
+        }
+      }
+    },
+    "/progress/dismiss-completion": {
+      "post": {
+        "tags": ["Progress"],
+        "summary": "Dismiss the library completion modal for the user's current reset cycle",
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": {
+          "200": { "description": "Completion prompt dismissed for current resetVersion" },
+          "401": { "description": "Unauthorized" }
+        }
+      }
+    }
+  }
+}
