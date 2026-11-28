@@ -1,40 +1,73 @@
-# CPRecall — Complete Project Overview & DynamoDB Migration Status
+# CPRecall — Complete Project Journey & Architecture Summary
 
-**Current Date:** 2026-10-27  
-**Status:** AWS CLOUD DYNAMODB LIVE & MIGRATED — 100% PARITY & VERIFIED  
-**Tech Stack:** React + Vite | Node.js + Express | AWS DynamoDB Cloud (`ap-southeast-2`: On-Demand) with MongoDB Dual-Write Standby | Gemini 2.0 Flash (LLM) | Tampermonkey Extension (v3.0.0)
+**Current Status:** Production Live on AWS EC2 & AWS DynamoDB Cloud (`http://cprecall.duckdns.org`)  
+**Tech Stack:** React 19 + Vite 8 + Tailwind CSS v4 | Node.js + Express | AWS DynamoDB Cloud (`ap-southeast-2`, On-Demand) | MongoDB (Legacy / Optional Dual-Write Standby) | Google Gemini AI | Tampermonkey Extension (`v3.1.0`)
 
 > [!IMPORTANT]
-> **LIVE AWS CLOUD STATUS & OPERATIONAL NOTICE**  
-> CPRecall is now connected to **real AWS Cloud DynamoDB** in region `ap-southeast-2` (Sydney).
-> - **Primary Backend:** Real AWS Cloud DynamoDB (On-Demand / Pay-Per-Request, 0 idle cost)
-> - **Standby Backend:** MongoDB (dual-write shadow sync enabled)
-> - **Provisioned in Cloud:** All 5 tables (`CPRecal_Users`, `CPRecal_Problems`, `CPRecal_UserProblemData`, `CPRecal_UserPatternMastery`, `CPRecal_UserActivity`) and 8 GSIs are `ACTIVE`
-> - **Parity:** 100% parity across all 4,027 problems, users, masteries, solutions, and history migrated and verified directly in AWS Cloud!
+> **LIVE PRODUCTION OVERVIEW**
+> CPRecall is deployed on an AWS EC2 `t3.micro` instance (Ubuntu 24.04) behind Nginx and PM2, mapped to **`http://cprecall.duckdns.org`** (`3.106.181.110`), and connected directly to **AWS Cloud DynamoDB** in `ap-southeast-2` (Sydney).
+> - **Primary Database:** AWS DynamoDB Cloud (5 tables, 8 GSIs, `PAY_PER_REQUEST`)
+> - **Standby Database:** MongoDB dual-write disabled in production (`DUAL_WRITE=false`)
+> - **Project Layout:** All deployable code is consolidated under `code/` (`code/client/`, `code/server/`, `code/extension/`)
 
 ---
 
-## 🚀 Active Project: MongoDB → AWS DynamoDB Migration
+## Chronological Project Journey (Beginning to End)
 
-### Objective
-Migrate CPRecal from MongoDB/Mongoose to AWS DynamoDB (running locally via DynamoDB Local without Docker, and AWS DynamoDB On-Demand for production later), while:
-- Preserving 100% of existing user data, IDs, timestamps, and relationships.
-- Maintaining zero breaking changes to React frontend API contracts and Tampermonkey extension compatibility.
-- Ensuring zero data loss through an authoritative reverse-sync rollback strategy.
-- Supporting oversized code/analysis payloads (>300 KB) via an S3/disk claim-check overflow pattern.
+### Stage 1: Core Platform & MongoDB Foundation
+CPRecall began as a full-stack MERN application designed to automate competitive programming retention:
+- Built the **Express REST API** with JWT HTTP-only cookie authentication, strict `req.user.userId` multi-user data isolation, and 9 Mongoose models (`User`, `Problem`, `SolvingSession`, `Submission`, `AcceptedSolution`, `ProblemMastery`, `PatternMastery`, `FSRSState`, `ReviewHistory`).
+- Implemented the **5-Component Mastery Scoring Engine** (`SE 25% + TC 25% + SUS 20% + TT 15% + HU 15%`) and **FSRS Spaced Repetition Scheduler** (handling cumulative re-solves without creating duplicate mastery records).
+- Built the **Smart Problem Recommender** (`/api/recommendations`) enforcing the strict invariant that **Targeted Practice** recommends only fresh/unsolved problems in weak patterns, completely separate from **FSRS Recall** (previously solved problems due for review).
+- Integrated **Google Gemini AI** (`/api/analyze`) for context-aware code complexity evaluation and a 7-part pedagogical breakdown.
+- Built the **Tampermonkey Userscript** (`cp-recal.user.js`) to track LeetCode solving sessions via GraphQL and submit telemetry automatically.
+
+### Stage 2: UI/UX Pro Max Frontend Redesign & Dynamic Data Audit
+- Redesigned the React frontend using developer-SaaS aesthetics, Bento-grid KPIs, Recharts visualizations, responsive breakpoints (375px to 1440px+), and full Light/Dark theme support.
+- Conducted an exhaustive hardcoded-data audit to ensure 100% live backend data rendering across `Home`, `ProblemLibrary` (4,000+ problems with dynamic pagination and tag filtering), `ProblemDetails`, and `PatternDashboard`.
+- Upgraded the Tampermonkey extension (`v3.0` → `v3.1.0`) with **Extension Key (Bearer JWT)** support and `GM_xmlhttpRequest` to bypass modern browsers' third-party cookie restrictions between `leetcode.com` and the backend.
+
+### Stage 3: MongoDB → AWS DynamoDB 5-Table Migration
+To achieve single-digit millisecond reads, serverless scaling, and zero-idle-cost persistence, the database layer was migrated from MongoDB to AWS DynamoDB across 5 verified phases:
+1. **Local Foundation & Provisioning**: Set up native DynamoDB Local (`code/server/scripts/installDynamoLocal.js`, Java-based, no Docker) and idempotent table/GSI provisioning (`initLocalDynamo.js`).
+2. **Repository Data Access Layer**: Implemented 9 core DynamoDB repositories in `code/server/src/repositories/` (`userRepo`, `problemRepo`, `problemMasteryRepo`, `patternMasteryRepo`, `fsrsStateRepo`, `acceptedSolutionRepo`, `solvingSessionRepo`, `submissionRepo`, `reviewHistoryRepo`) featuring:
+   - Transactional email uniqueness reservation (`CPRecal_Users`).
+   - Strict GSI sparsity rules eliminating duplicate rows in `DifficultyIndex`.
+   - **Claim-Check Overflow Pattern**: Accepted solutions ≥ 300 KB automatically offload to `dynamo-data/s3-overflow/` and decode transparently on read.
+3. **Service & Controller Cutover**: Branched services and controllers dynamically via `isDynamoDB()` (`code/server/src/config/dbBackend.js`), mapping `TransactionCanceledException` and `ConditionalCheckFailedException` to HTTP `409`.
+4. **Migration & 100% Parity Reconciliation**: Migrated all 4,027 problems, 11,101 pattern adjacencies, 15 users, masteries, solutions, sessions, submissions, and reviews (`migrateMongoToDynamo.js`), verified with 0 discrepancies (`reconcileDatabases.js`), plus an emergency dry-run-verified rollback script (`reverseSyncDynamoToMongo.js`).
+5. **AWS Cloud Cutover**: Provisioned all 5 tables and 8 GSIs in AWS `ap-southeast-2` (`PAY_PER_REQUEST`) and verified live cloud integrity.
+
+### Stage 4: Question Library Completion & Concurrency-Safe Progress Reset Engine
+- Implemented library completion detection in `dashboardService.js` and `LibraryCompletionModal.jsx` (dismissible per `completionCycle`, or triggering a two-step confirmed reset).
+- Built `progressResetRepo.js` and `progressResetService.js` with production-grade safeguards:
+  - **Atomic Reset Lock**: Acquires a lock token on `STATS` (`resetStatus = "IN_PROGRESS"`) with a 60-second stale-lock recovery timeout, blocking concurrent submissions (`409 RESET_IN_PROGRESS`).
+  - **Distinct-Item Transactions**: Ensures DynamoDB `TransactWriteItems` never target the same item twice in a single transaction.
+  - **25-Item Chunked Batch Deletion & Strongly Consistent Verification**: Deletes active mastery, FSRS, and pattern mastery items while preserving immutable historical records (`SolvingSession`, `Submission`, `ReviewHistory`, `AcceptedSolution`), and verifies zero remaining active items before finalizing `resetVersion` and wiping `STATS`.
+- Verified across unit, integration, concurrency/stale-lock recovery, and live AWS cloud scale tests, plus 19/19 client Vitest tests.
+
+### Stage 5: `code/` Directory Consolidation & AWS EC2 Production Deployment
+- Consolidated all deployable source directories (`client/`, `server/`, `extension/`, and root `node_modules/`) into `code/` for clean separation from documentation.
+- Updated `cookieConfig.js` to support `USE_HTTPS` (`sameSite: 'lax', secure: false` for HTTP EC2; `sameSite: 'none', secure: true` when HTTPS/Certbot is enabled).
+- Removed temporary QA `demoLibrarySize` overrides from `dashboardService.js` and `problemMasteryRepo.js`.
+- Provisioned an AWS EC2 `t3.micro` instance (Ubuntu 24.04 LTS, Free Tier) in `ap-southeast-2`:
+  - Installed Node.js 20, Nginx, Git, and PM2.
+  - Built `code/client/dist` with Vite (`vite build`) and configured Nginx reverse proxy (`/api/*` → `127.0.0.1:5000`, SPA fallback `try_files`).
+  - Started `code/server/src/server.js` via PM2 with `DUAL_WRITE=false` and `DYNAMODB_MODE=cloud`.
+  - Mapped custom free domain **`http://cprecall.duckdns.org`** via DuckDNS to EC2 IP `3.106.181.110` and updated `code/extension/cp-recal.user.js`.
 
 ---
 
-## 🏗️ DynamoDB 5-Table Architecture (Final Approved Design)
+## DynamoDB 5-Table Architecture
 
-```
+```text
 ┌─────────────────────┐     ┌─────────────────────┐     ┌───────────────────────────────────┐
 │     CPRecal_Users   │     │   CPRecal_Problems  │     │      CPRecal_UserProblemData      │
 │ PK: USER#<userId>   │     │ PK: PROBLEM#<id>    │     │ PK: USER#<userId>                 │
 │ SK: PROFILE         │     │ SK: META            │     │ SK: MASTERY#<problemId>           │
 │ PK: EMAIL#<email>   │     │ PK: PATTERN#<pat>   │     │ SK: SOLUTION#<problemId>          │
 │ SK: RESERVATION     │     │ SK: PROBLEM#<id>    │     │ SK: FSRS#<problemId>              │
-└─────────────────────┘     └─────────────────────┘     │ SK: STATS                         │
+└─────────────────────┘     └─────────────────────┘     │ SK: STATS (incl. reset locks)     │
                                                         └─────────────────┬─────────────────┘
                                                                           │
                         ┌─────────────────────────────────────────────────┴──┐
@@ -45,172 +78,41 @@ Migrate CPRecal from MongoDB/Mongoose to AWS DynamoDB (running locally via Dynam
 │ SK: PATTERN#<patternName>                     │ │ SK: SESSION#<startTime>#<sessionId>           │
 │ GSI: UserPatternMasteryRankIndex (N: mastery) │ │ SK: SUBMISSION#<sid>#<timestamp>#<subId>      │
 └───────────────────────────────────────────────┘ │ SK: REVIEW#<reviewedAt>#<problemId>           │
+                                                  │ SK: COMPLETION_DISMISSAL                      │
                                                   │ GSI: SessionIdIndex (S: sessionId)            │
                                                   └───────────────────────────────────────────────┘
 ```
 
-### Table Breakdown & Strict GSI Sparsity Rules
-1. **`CPRecal_Users`**:
-   - `PK: USER#<userId>, SK: PROFILE` (Profile data, password hash).
-   - `PK: EMAIL#<email>, SK: RESERVATION` (Atomic lock item guaranteeing email uniqueness via `TransactWriteItems`).
-   - Strongly consistent base-table login (<2ms) without needing a GSI on Users.
-2. **`CPRecal_Problems`**:
-   - Problem Metadata: `PK: PROBLEM#<id>, SK: META` (preserves MongoDB `_id` string as canonical `problemId`).
-   - Pattern Adjacency: `PK: PATTERN#<pat>, SK: PROBLEM#<id>`.
-   - **Zero Duplicate Defect Resolved:** Top-level `difficulty` and `title` attributes are ONLY placed on Metadata items. Adjacency items use `patternGSI_PK` and `patternGSI_SK` (`difficulty_title`), guaranteeing 0 duplicate rows in `DifficultyIndex`.
-   - GSIs: `LeetcodeIdIndex`, `TitleSlugIndex`, `DifficultyIndex`, `PatternDifficultyIndex`.
-3. **`CPRecal_UserProblemData`**:
-   - Mastery: `PK: USER#<userId>, SK: MASTERY#<problemId>`.
-   - Solution: `PK: USER#<userId>, SK: SOLUTION#<problemId>`.
-   - FSRS: `PK: USER#<userId>, SK: FSRS#<problemId>`.
-   - Stats: `PK: USER#<userId>, SK: STATS` (`totalSolved`, `totalAttempted`, `totalMasterySum`, `averageMastery`).
-   - **Dedicated Sparse GSIs:**
-     - `FSRSReviewDateIndex` (PK: `userId`, SK: `nextReviewDate` [ISO String]). Chronological due reviews (<5ms).
-     - `ProblemMasteryScoreIndex` (PK: `userId`, SK: `mastery` [Number]).
-4. **`CPRecal_UserPatternMastery`**:
-   - `PK: USER#<userId>, SK: PATTERN#<pattern>`.
-   - GSI: `UserPatternMasteryRankIndex` (PK: `userId`, SK: `mastery` [Number]). Powers weak/strong queries.
-5. **`CPRecal_UserActivity`**:
-   - Append-only telemetry: Sessions, Submissions, Reviews.
-   - GSI: `SessionIdIndex` (PK: `sessionId`, SK: `timestamp`).
+### GSIs & Access Patterns
+- **`CPRecal_Problems`**: `LeetcodeIdIndex`, `TitleSlugIndex`, `DifficultyIndex`, `PatternDifficultyIndex`
+- **`CPRecal_UserProblemData`**: `FSRSReviewDateIndex`, `ProblemMasteryScoreIndex`
+- **`CPRecal_UserPatternMastery`**: `UserPatternMasteryRankIndex`
+- **`CPRecal_UserActivity`**: `SessionIdIndex`
 
 ---
 
-## ✅ What Has Been Done (Completed & Verified)
-
-### 1. Full Source Code Audit & Design Approval
-- Complete audit of all 9 Mongoose models, 6 controllers, 6 services, routes, middleware, and scripts.
-- Design approved with strict safety criteria (Lossless reverse-sync, S3 overflow, atomic email reservation, strict GSI deduplication, idempotent ingestion).
-- Detailed documentation published in `migration_plan.md`.
-
-### 2. Phase 1: Local Foundation & Table Provisioning
-- **AWS SDK v3 Installed:** `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, `uuid`.
-- **Native DynamoDB Local Setup (No Docker):** Built `server/scripts/installDynamoLocal.js` using system Java 26; extracts to `server/bin/dynamodb/` with persistent data in `server/dynamo-data/`.
-- **Configuration & Guardrails:** `server/src/config/dynamodb.js` enforces that development mode must point to `localhost`.
-- **Provisioning Script:** `server/scripts/initLocalDynamo.js` creates all 5 tables and 8 GSIs idempotently.
-- **Verification Script:** `npm run db:verify` (`server/scripts/verifyPhase1.js`) verifies connectivity, tables, and probe writes.
-- **Frontend Intact:** All 6 Vitest frontend test suites (`client/src/test/*.test.jsx`) pass (13/13 tests green).
-
-### 3. Phase 2: Repository Data Access Layer (100% Complete & Tested)
-All 9 repositories implemented in `server/src/repositories/`:
-1. [`userRepo.js`](file:///d:/cprecall/server/src/repositories/userRepo.js): Transactional email reservation lock, consistent login lookup, bcrypt verification, user isolation.
-2. [`problemRepo.js`](file:///d:/cprecall/server/src/repositories/problemRepo.js): In-memory reference catalog, pattern adjacency lookups, strict GSI sparsity deduplication, pagination matching existing contracts.
-3. [`problemMasteryRepo.js`](file:///d:/cprecall/server/src/repositories/problemMasteryRepo.js): Concurrency-safe `UserStats` updates (no double-increment on re-solves!), score indexing, average mastery computation.
-4. [`patternMasteryRepo.js`](file:///d:/cprecall/server/src/repositories/patternMasteryRepo.js): Pattern aggregation, weak/strong pattern ranking queries via `UserPatternMasteryRankIndex`.
-5. [`fsrsStateRepo.js`](file:///d:/cprecall/server/src/repositories/fsrsStateRepo.js): Chronological due reviews via sparse GSI, post-review interval adjustments.
-6. [`acceptedSolutionRepo.js`](file:///d:/cprecall/server/src/repositories/acceptedSolutionRepo.js): **Claim-Check Overflow Pattern:** Payloads $\ge$ 300 KB offload to `./dynamo-data/s3-overflow/` and decode transparently on read without data loss or truncation.
-7. [`solvingSessionRepo.js`](file:///d:/cprecall/server/src/repositories/solvingSessionRepo.js): Session tracking with `attribute_not_exists` conditional deduplication.
-8. [`submissionRepo.js`](file:///d:/cprecall/server/src/repositories/submissionRepo.js): Idempotent batch telemetry writes, `SessionIdIndex` query.
-9. [`reviewHistoryRepo.js`](file:///d:/cprecall/server/src/repositories/reviewHistoryRepo.js): Append-only review logs with chronological ordering.
-
-### Test Verification Status:
-Run command: `npm run db:test` in `server/` (runs all 4 test suites):
-- Group 1: User Repository $\to$ **8/8 tests passed** (including 5-way concurrent registration race condition test).
-- Group 2: Problem Repository $\to$ **7/7 tests passed** (including GSI deduplication test).
-- Group 3: Mastery Repositories $\to$ **7/7 tests passed** (including re-solve stats safety & isolation test).
-- Group 4: Activity & FSRS Repositories $\to$ **7/7 tests passed** (including 350 KB oversized payload test).
-- **Total: 29/29 assertions green.**
-
-### 4. Phase 3: Service & Controller Integration (100% Complete & Tested)
-All controllers and domain services adapted to dynamically branch between MongoDB (safety baseline) and DynamoDB (performance target) via `isDynamoDB()`:
-1. [`authController.js`](file:///d:/cprecall/server/src/controllers/authController.js): Connected `userRepo` with email reservation lock, bcrypt comparison, and JWT cookie management.
-2. [`problemController.js`](file:///d:/cprecall/server/src/controllers/problemController.js): Connected `problemRepo.getProblemsPaginated`, `problemMasteryRepo`, and `fsrsStateRepo`. Fully preserved `{ problems: [...], total, limit, offset }` contract.
-3. [`patternController.js`](file:///d:/cprecall/server/src/controllers/patternController.js): Connected `patternMasteryRepo`, `problemRepo`, and `fsrsStateRepo` for pattern tracking and weak/strong rankings.
-4. [`dashboardService.js`](file:///d:/cprecall/server/src/services/dashboard/dashboardService.js): Connected `problemMasteryRepo.getUserStats()` (sub-2ms point lookup) and `fsrsStateRepo.getDueReviews()`.
-5. [`reviewController.js`](file:///d:/cprecall/server/src/controllers/reviewController.js): Connected `fsrsStateRepo.updateAfterReview()` and `reviewHistoryRepo.createReviewHistory()`.
-6. [`analyzeController.js`](file:///d:/cprecall/server/src/controllers/analyzeController.js): Connected `problemRepo.getProblemByTitleOrSlug()` for contextual LLM analysis.
-7. [`recommendationController.js`](file:///d:/cprecall/server/src/controllers/recommendationController.js): Connected `patternMasteryRepo.getWeakPatterns()` and `problemRepo.getProblemsByPattern()`.
-8. [`processSubmission.js`](file:///d:/cprecall/server/src/services/ingestion/processSubmission.js): Multi-entity ingestion pipeline saves session, submissions batch, claim-check overflow solution, problem mastery, pattern mastery, and FSRS state.
-9. [`app.js`](file:///d:/cprecall/server/src/app.js): Error middleware maps `TransactionCanceledException` and `ConditionalCheckFailed` to HTTP 409.
-
-### Test Verification Status:
-- Run command: `npm run test:phase3` in `server/` $\to$ **11/11 tests passed** (Auth, Problem Library, Ingestion, Pattern, Dashboard, Review, Recommendations).
-- Run command: `npm run db:test` in `server/` $\to$ **29/29 assertions green**.
-- Run command: `npm test` in `client/` $\to$ **13/13 Vitest assertions green**.
-
-### 5. Phase 4: Migration & Reconciliation Tools (100% Complete & Verified)
-All forward migration, parity reconciliation, reverse-sync rollback, and LeetCode sync tools implemented and verified:
-1. [`migrateMongoToDynamo.js`](file:///d:/cprecall/server/scripts/migrateMongoToDynamo.js):
-   - Streams MongoDB collections in 500-doc batches.
-   - Preserves all MongoDB `_id` strings as canonical IDs.
-   - Batch writes into DynamoDB in chunks of 25 with exponential backoff on `UnprocessedItems`.
-   - Offloads solutions $\ge$ 300 KB to `./dynamo-data/s3-overflow/`.
-   - **Successfully migrated:** 15 users, 4,027 problems + 11,101 pattern adjacencies, 20 problem masteries, 34 pattern masteries, 20 FSRS states, 32 solutions, 37 sessions, 49 submissions, 26 review histories, and 9 aggregated user stats records.
-2. [`reconcileDatabases.js`](file:///d:/cprecall/server/scripts/reconcileDatabases.js):
-   - Performs exhaustive comparison across all 9 entities.
-   - **Verification Result:** **100% coverage and attribute match across all 4,027 problems, all 15 users, and 100% of masteries, solutions, FSRS states, sessions, submissions, and reviews!** Emits `reconciliation-report.json`.
-3. [`reverseSyncDynamoToMongo.js`](file:///d:/cprecall/server/scripts/reverseSyncDynamoToMongo.js):
-   - Replays modified DynamoDB records back into MongoDB with automatic claim-check reconstruction for emergency zero-loss rollback. Verified via `--dry-run`.
-4. [`syncLeetCodeData.js`](file:///d:/cprecall/server/scripts/syncLeetCodeData.js):
-   - Supports bulk upsert directly to DynamoDB via `problemRepo.bulkUpsertProblems()` or dual-sync.
-
-### Test Verification Status:
-- Run command: `npm run db:reconcile` in `server/` $\to$ **100% parity verified (0 discrepancies across all 4,027 problems & users)**.
-- Run command: `npm run test:phase3` in `server/` $\to$ **11/11 tests passed**.
-- Run command: `npm run db:test` in `server/` $\to$ **29/29 assertions green**.
-- Run command: `npm test` in `client/` $\to$ **13/13 Vitest assertions green**.
-
----
-
-### 6. Phase 5: Verification, Dual-Write & Final Cutover (100% Complete & Verified)
-All end-to-end integration flows, dual-write shadow updates, and cutover verifications completed:
-1. [`testPhase5Cutover.js`](file:///d:/cprecall/server/scripts/testPhase5Cutover.js) (`npm run test:phase5`):
-   - Health check, auth registration, 409 conflict, login, `/me` profile.
-   - Problem library pagination contract (`{ problems, total, limit, offset }`), difficulty and pattern filtering with zero duplicates.
-   - Tampermonkey v3.0.0 ingestion payload end-to-end (session, submissions, transparent claim-check solution, problem mastery, pattern mastery, FSRS scheduling, review history).
-   - Dual-write / shadow write to MongoDB standby.
-   - Due reviews query via sparse GSI and review submission advancing interval.
-   - **A -> B Recall Target Invariant:** Problem A never returned; unsolved problem B exercising weakest pattern selected.
-   - Dashboard sub-2ms point lookup KPIs.
-   - Reverse-sync rollback safety guarantee verified via dry run.
-   - Database reconciliation verified with 0 discrepancies.
-   - **Result: 17/17 Phase 5 tests green.**
-
-### Comprehensive Verification Summary:
-- **Phase 1 Verification:** `npm run db:verify` $\to$ **All 5 tables & 8 GSIs verified active**.
-- **Phase 2 Integration:** `npm run db:test` $\to$ **29/29 repository assertions green**.
-- **Phase 3 Integration:** `npm run test:phase3` $\to$ **11/11 controller & service tests green**.
-- **Phase 4 Parity:** `npm run db:reconcile` $\to$ **100% parity across all 9 entities, 0 discrepancies**.
-- **Phase 5 End-to-End Cutover:** `npm run test:phase5` $\to$ **17/17 end-to-end cutover tests green**.
-- **Frontend Contract:** `npm test` in `client/` $\to$ **13/13 Vitest assertions green**.
-
----
-
-## 🛠️ Key Commands Reference
+## Key Commands Reference (`code/` Layout)
 
 ```bash
-# 1. Start DynamoDB Local daemon (port 8000)
-cd d:\cprecall\server && npm run db:local
+# Client tests (19 Vitest tests across 7 files) & production build
+cd code/client && npm test
+cd code/client && npm run build
 
-# 2. Run Phase 5 end-to-end cutover verification suite (17 tests)
-cd d:\cprecall\server && npm run test:phase5
+# Server DynamoDB Local daemon & provisioning
+cd code/server && npm run db:local
+cd code/server && npm run db:init
+cd code/server && npm run db:verify
 
-# 3. Run complete Phase 2 repository integration test suite (29 tests)
-cd d:\cprecall\server && npm run db:test
+# Server test suites (Repositories, Phase 3 Integration, Phase 5 Cutover, Reconciliation)
+cd code/server && npm run db:test
+cd code/server && npm run test:phase3
+cd code/server && npm run test:phase5
+cd code/server && npm run db:reconcile
 
-# 4. Run database parity reconciliation check
-cd d:\cprecall\server && npm run db:reconcile
-
-# 5. Run emergency zero-loss rollback to MongoDB (dry-run or live)
-cd d:\cprecall\server && npm run db:reverse-sync -- --dry-run
-cd d:\cprecall\server && npm run db:reverse-sync
-
-# 6. Run client frontend test suite (13 Vitest tests)
-cd d:\cprecall\client && npm test
-
-# 7. Start Express server in Cutover Mode (DynamoDB Primary + Mongo Standby)
-cd d:\cprecall\server && npm run dev
+# Start Express server locally
+cd code/server && npm run dev
 ```
 
 ---
 
-## 🔒 Crucial Invariants & Operational Rules
-
-1. **Keep MongoDB in Standby:** `DB_BACKEND=dynamodb` and `DUAL_WRITE=true` ensures continuous shadow synchronization while DynamoDB Local serves all user traffic.
-2. **Local Port Guardrail:** All DynamoDB development runs strictly against `http://localhost:8000`.
-3. **Preserved API Response Shapes:** Problem library contract `{ problems: [...], total, limit, offset }` is fully preserved.
-4. **Preserved Extension Contracts:** `POST /api/analyze` and `POST /api/ingestion/submission` accept identical payloads.
-5. **Preserved A $\to$ B Recall Target Logic:** Trigger problem A is never returned for review; target problem B is always selected.
-
----
-**Last Updated:** 2026-10-26 (All 5 Migration Phases Verified Complete — Cutover Active)
+**Last Updated:** 2026-11-28 (Live on AWS EC2 + DynamoDB Cloud at `http://cprecall.duckdns.org` under `code/` layout)

@@ -1,16 +1,49 @@
-# React + Vite
+# CPRecall Frontend (`code/client/`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite 8 + Tailwind CSS v4 Single Page Application for CPRecall.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
 
-## React Compiler
+- **Framework:** React 19 + React Router v7
+- **Build Tool:** Vite 8 (`@vitejs/plugin-react`)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with Light/Dark theme support
+- **Charts & Icons:** Recharts v3 + Lucide React
+- **Testing & Linting:** Vitest + React Testing Library + jsdom + Oxlint
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the Oxlint configuration
+## Pages & Key Components
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- **Routes (`src/App.jsx`)**:
+  - `/login`, `/register` — Public authentication routes (`PublicRoute`)
+  - `/` (`Home`) — Bento-grid KPIs, Targeted Practice recommendations, FSRS Due Review Queue, and `LibraryCompletionModal`
+  - `/problems` (`ProblemLibrary`) — Paginated 4,000+ problem explorer with difficulty, pattern, status, and search filters
+  - `/problems/:id` (`ProblemDetails`) — Mastery ring, 5-component score breakdown, 4 complexity cards, 7-card Gemini pedagogical analysis, and accepted code viewer
+  - `/patterns` (`PatternDashboard`) — Pattern mastery tier rankings (strong vs. weak patterns)
+- **Layout (`src/components/layout/`)**: `AppShell`, `Sidebar`, `TopHeader` (includes **Extension Key** JWT copy button & `ThemeSwitcher`), `MobileDrawer`.
+- **API Client (`src/services/api.js`)**: Calls `/api/*` with `credentials: "include"` and automatic `Bearer` header fallback, 15-second GET response caching, and automatic cache invalidation on mutations.
+
+---
+
+## Development & Build Commands
+
+```bash
+cd code/client
+npm install
+
+# Start Vite dev server (http://localhost:5173, proxies /api -> http://localhost:5000)
+npm run dev
+
+# Run Vitest unit & integration test suite (19 tests across 7 files)
+npm test
+
+# Run Oxlint
+npm run lint
+
+# Build production static bundle (outputs to code/client/dist/)
+npm run build
+```
+
+In production on AWS EC2, Nginx serves `code/client/dist/` directly and reverse-proxies `/api/*` to Express on port `5000`.
