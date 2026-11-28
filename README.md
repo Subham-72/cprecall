@@ -95,6 +95,7 @@ cd code/server && npm run test:phase3
 
 ## Documentation Index
 
+- **[docs/README.md](docs/README.md)** — Full Engineering Documentation Portal ([SRS](docs/SRS.md), [Architecture & C4 Diagrams](docs/ARCHITECTURE.md), [API Reference](docs/API_REFERENCE.md), [Testing & QA](docs/TESTING_AND_QA.md), [Runbook](docs/RUNBOOK.md), and [ADRs](docs/adr/))
 - **[PROJECT_SUMMARY.md](PROJECT_SUMMARY.md)** — Complete journey from initial build through DynamoDB migration, reset engine, `code/` restructure, and AWS EC2 deployment.
 - **[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)** — Technical milestones, architectural invariants, and verification test results.
 - **[DEPLOYMENT_HANDBOOK.md](DEPLOYMENT_HANDBOOK.md)** — Live AWS EC2 (`cprecall.duckdns.org`), Nginx, PM2, DuckDNS, and DynamoDB Cloud operations guide.
