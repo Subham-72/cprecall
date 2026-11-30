@@ -56,7 +56,7 @@ export async function analyzeCodeComplexity({
   const patterns = Array.isArray(problemContext.patterns) && problemContext.patterns.length > 0
     ? problemContext.patterns.join(", ")
     : "General DSA";
-  
+
   // Clean description if available
   let cleanDescription = "";
   if (problemContext.description) {
@@ -122,7 +122,7 @@ Return ONLY a valid JSON object with EXACTLY this structure:
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const interaction = await ai.interactions.create({
-      model: "gemini-2.0-flash",
+      model: "gemini-3.8-flash",
       input: prompt,
     });
 
