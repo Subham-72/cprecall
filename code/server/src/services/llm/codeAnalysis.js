@@ -121,92 +121,95 @@ Return ONLY a valid JSON object with EXACTLY this structure:
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const modelsToTry = ["gemini-3.8-flash", "gemini-2.5-flash"];
+    const modelsToTry = [
+      { name: "gemini-3.8-flash", timeoutMs: 35000 },
+      { name: "gemini-3.8-flash-lite", timeoutMs: 15000 },
+    ];
     let interaction = null;
     let lastErr = null;
 
-    for (const modelName of modelsToTry) {
-      try {
-        interaction = await Promise.race([
-          ai.interactions.create({
-            model: modelName,
-            input: prompt,
-          }),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error(`Timeout calling ${modelName}`)), 12000)
-          ),
-        ]);
-        if (interaction) break;
-      } catch (err) {
-        lastErr = err;
-        console.warn(`[LLM] Model ${modelName} failed:`, err.message);
+      for (const { name: modelName, timeoutMs } of modelsToTry) {
+        try {
+          interaction = await Promise.race([
+            ai.interactions.create({
+              model: modelName,
+              input: prompt,
+            }),
+            new Promise((_, reject) =>
+            setTimeout(() => reject(new Error(`Timeout calling ${modelName}`)), timeoutMs)
+            ),
+          ]);
+          if (interaction) break;
+        } catch (err) {
+          lastErr = err;
+          console.warn(`[LLM] Model ${modelName} failed:`, err.message);
+        }
       }
-    }
 
-    if (!interaction) {
-      console.warn("[LLM] All Gemini models unavailable, using static fallback:", lastErr?.message);
-      return {
-        actualTimeComplexity: "O(N)",
-        actualSpaceComplexity: "O(N)",
-        optimalTimeComplexity: "O(N)",
-        optimalSpaceComplexity: "O(N)",
-        explanation: "Static fallback analysis (Gemini API temporarily busy).",
-        richAnalysis: {
+      if (!interaction) {
+        console.warn("[LLM] All Gemini models unavailable, using static fallback:", lastErr?.message);
+        return {
+          actualTimeComplexity: "O(N)",
+          actualSpaceComplexity: "O(N)",
+          optimalTimeComplexity: "O(N)",
+          optimalSpaceComplexity: "O(N)",
+          explanation: "Static fallback analysis (Gemini API temporarily busy).",
+          richAnalysis: {
+            problemUnderstanding: `Problem: ${title} (${diff})`,
+            yourApproach: "Solution passed all LeetCode test cases.",
+            correctness: "Accepted by LeetCode judge.",
+            optimalApproach: "Standard optimal pattern for this problem category.",
+            comparison: "Live AI comparison temporarily unavailable due to API high demand.",
+            efficiencyAssessment: "Static fallback used while Gemini API is under high load.",
+            improvementSuggestions: "Re-run analysis later for detailed Gemini AI feedback.",
+          },
+        };
+      }
+
+      let text = interaction.output_text || "";
+      if (text.startsWith("```json")) {
+        text = text.replace(/^```json/, "").replace(/```$/, "");
+      } else if (text.startsWith("```")) {
+        text = text.replace(/^```/, "").replace(/```$/, "");
+      }
+
+      const analysis = JSON.parse(text.trim());
+
+      // Validate essential complexity fields
+      const required = [
+        "actualTimeComplexity",
+        "actualSpaceComplexity",
+        "optimalTimeComplexity",
+        "optimalSpaceComplexity",
+      ];
+
+      for (const field of required) {
+        if (!analysis[field]) {
+          analysis[field] = "O(N)"; // Safe fallback
+        }
+      }
+
+      if (!analysis.explanation) {
+        analysis.explanation = `${analysis.actualTimeComplexity} time, ${analysis.actualSpaceComplexity} space.`;
+      }
+
+      // Ensure richAnalysis object exists with fallbacks
+      if (!analysis.richAnalysis || typeof analysis.richAnalysis !== "object") {
+        analysis.richAnalysis = {
           problemUnderstanding: `Problem: ${title} (${diff})`,
-          yourApproach: "Solution passed all LeetCode test cases.",
-          correctness: "Accepted by LeetCode judge.",
-          optimalApproach: "Standard optimal pattern for this problem category.",
-          comparison: "Live AI comparison temporarily unavailable due to API high demand.",
-          efficiencyAssessment: "Static fallback used while Gemini API is under high load.",
-          improvementSuggestions: "Re-run analysis later for detailed Gemini AI feedback.",
-        },
-      };
-    }
-
-    let text = interaction.output_text || "";
-    if (text.startsWith("```json")) {
-      text = text.replace(/^```json/, "").replace(/```$/, "");
-    } else if (text.startsWith("```")) {
-      text = text.replace(/^```/, "").replace(/```$/, "");
-    }
-
-    const analysis = JSON.parse(text.trim());
-
-    // Validate essential complexity fields
-    const required = [
-      "actualTimeComplexity",
-      "actualSpaceComplexity",
-      "optimalTimeComplexity",
-      "optimalSpaceComplexity",
-    ];
-
-    for (const field of required) {
-      if (!analysis[field]) {
-        analysis[field] = "O(N)"; // Safe fallback
+          yourApproach: analysis.explanation,
+          correctness: "Solution passed test cases.",
+          optimalApproach: `Target complexity: ${analysis.optimalTimeComplexity} time, ${analysis.optimalSpaceComplexity} space.`,
+          comparison: analysis.actualTimeComplexity === analysis.optimalTimeComplexity ? "Approach matches optimal time complexity." : "Approach is non-optimal.",
+          efficiencyAssessment: "Evaluation completed.",
+          improvementSuggestions: "Review optimal algorithmic patterns for this problem."
+        };
       }
-    }
 
-    if (!analysis.explanation) {
-      analysis.explanation = `${analysis.actualTimeComplexity} time, ${analysis.actualSpaceComplexity} space.`;
+      return analysis;
+    } catch (error) {
+      console.error("[LLM] Gemini analysis failed:", error.message);
+      throw new Error(`LLM Analysis failed: ${error.message}`);
     }
-
-    // Ensure richAnalysis object exists with fallbacks
-    if (!analysis.richAnalysis || typeof analysis.richAnalysis !== "object") {
-      analysis.richAnalysis = {
-        problemUnderstanding: `Problem: ${title} (${diff})`,
-        yourApproach: analysis.explanation,
-        correctness: "Solution passed test cases.",
-        optimalApproach: `Target complexity: ${analysis.optimalTimeComplexity} time, ${analysis.optimalSpaceComplexity} space.`,
-        comparison: analysis.actualTimeComplexity === analysis.optimalTimeComplexity ? "Approach matches optimal time complexity." : "Approach is non-optimal.",
-        efficiencyAssessment: "Evaluation completed.",
-        improvementSuggestions: "Review optimal algorithmic patterns for this problem."
-      };
-    }
-
-    return analysis;
-  } catch (error) {
-    console.error("[LLM] Gemini analysis failed:", error.message);
-    throw new Error(`LLM Analysis failed: ${error.message}`);
   }
-}
 
