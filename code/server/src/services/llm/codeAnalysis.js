@@ -121,10 +121,32 @@ Return ONLY a valid JSON object with EXACTLY this structure:
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const interaction = await ai.interactions.create({
-      model: "gemini-3.8-flash",
-      input: prompt,
-    });
+    const modelsToTry = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-3.8-flash-lite"];
+    let interaction = null;
+    let lastErr = null;
+
+    for (const modelName of modelsToTry) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          interaction = await ai.interactions.create({
+            model: modelName,
+            input: prompt,
+          });
+          break;
+        } catch (err) {
+          lastErr = err;
+          const msg = err?.message || "";
+          const isTransient = msg.includes("503") || msg.includes("429") || msg.toLowerCase().includes("high demand");
+          if (!isTransient) throw err;
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+      if (interaction) break;
+    }
+
+    if (!interaction) {
+      throw lastErr || new Error("All Gemini models unavailable");
+    }
 
     let text = interaction.output_text || "";
     if (text.startsWith("```json")) {
