@@ -9,6 +9,8 @@
 // @grant        GM_getValue
 // @grant        GM_xmlhttpRequest
 // @connect      localhost
+// @connect      cprecall.duckdns.org
+// @connect      13.203.88.225
 // @connect      cprecall-api.onrender.com
 // @connect      cprecall.vercel.app
 // @connect      *

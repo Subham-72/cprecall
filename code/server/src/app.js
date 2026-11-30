@@ -16,6 +16,8 @@ const app = express();
 // Enable CORS for client origin + Tampermonkey extension (runs on leetcode.com)
 const allowedOrigins = [
   process.env.CLIENT_URL || "http://localhost:5173",
+  "http://cprecall.duckdns.org",
+  "https://cprecall.duckdns.org",
   "https://cprecall.vercel.app",
   "https://leetcode.com",
   "https://www.leetcode.com",
