@@ -26,11 +26,11 @@
   // ── Deployment URLs ──
   // For local dev:    http://localhost:5000 / http://localhost:5173
   // For Render:       https://cprecall-api.onrender.com / https://cprecall.vercel.app
-  // For AWS EC2:      http://cprecall.duckdns.org (or http://3.106.181.110)
-  const BACKEND_URL = "http://cprecall.duckdns.org";
+  // For AWS EC2:      https://cprecall.duckdns.org (or http://3.106.181.110)
+  const BACKEND_URL = "https://cprecall.duckdns.org";
   const GRAPHQL_ENDPOINT = "https://leetcode.com/graphql/";
   const WIDGET_POS_KEY = "CPRecal_widget_pos";
-  const FRONTEND_URL = "http://cprecall.duckdns.org";
+  const FRONTEND_URL = "https://cprecall.duckdns.org";
 
   // ─────────────────────────────────────────────────────────────────────────────
   // HELPERS
